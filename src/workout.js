@@ -479,7 +479,9 @@ export function renderW(){
     }
   }
 
-  if(cDay==="Sunday"){
+  // Only when the day really is physio-only: from Nov 29 Sunday is a
+  // full-body machine day and this note contradicted it.
+  if(cDay==="Sunday"&&!(prog?.exercises||[]).some(e=>e.cat==="gym")){
     h+=`<div class="physio-banner">Rest day. Physio only.</div>`;
   }
 

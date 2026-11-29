@@ -842,6 +842,27 @@ export const PROG_V7=Object.fromEntries(Object.entries(V7_FROM).map(([day,src])=
   const ren=id=>p?id.replace(_V4_DAY_PFX,p+"_"):id;
   return[day,{...d,exercises:d.exercises.map(e=>({...e,id:ren(e.id),cue:_noWeekday(e.cue),...(e.ss?{ss:ren(e.ss)}:{})}))}];
 }));
+// SUNDAY FULL BODY from Sun Nov 29 2026 (the user: "make Sunday a mix
+// exercise day, mostly machines, no floor exercises"; picked normal loads,
+// keep Sunday's rest-day food/active targets, drop the floor physio). One
+// machine per muscle group at normal working loads, 3 sets, every exercise
+// taken by NAME from Southpaw so PR history, cues and videos carry over (an
+// unknown name throws at load). The user chose this over the recovery rule
+// (Sat chest/shoulders, Mon legs/shoulders sit either side).
+export const SUN_MIX_FROM="2026-11-29";
+function _sunSrc(name){
+  for(const d of Object.values(PROG_V4))for(const e of d.exercises)if(e.name===name)return e;
+  throw new Error("Sunday full body: not a Southpaw exercise "+name);
+}
+export const SUNDAY_MIX={label:"Full Body",tag:"Mix",sub:"Machines · Legs · Chest · Back · Arms",exercises:[
+  ["bike","Stationary Bike",1,"20 min"],["lpwu","Warm-Up · Leg Press",1,15],["lp","Leg Press Machine",3,"10-12"],
+  ["slc","Seated Leg Curl",3,"10-12"],["cp","Chest Press Machine",3,"8-10"],["spd","Seated Pulldown (Neutral Grip)",3,"10-12"],
+  ["csr","Chest Supported Row",3,"10-12"],["slr","Seated Lateral Raise",3,"12-15"],
+  ["tpd","Cable Tricep Pushdown",2,"10-12",{ss:"su8_a"}],["cbc","Cable Bicep Curl",2,"12-15",{ss:"su8_a"}],
+  ["calf","Seated Calf Raise",3,"12-15"],["tm","Incline Treadmill Walk",1,"40 min"],
+].map(([slug,name,sets,reps,extra])=>{const{from,before,setsBefore,ss,...src}=_sunSrc(name);
+  return{...src,id:"su8_"+slug,sets,reps,cue:_noWeekday(src.cue),...(extra||{})};})};
+
 // Where a Southpaw (V4) exercise id lives in V7: {day, id}. Used to move this
 // week's already-logged sessions and plan onto the reordered days.
 export function v4IdToV7(id){
@@ -918,6 +939,11 @@ function _stage(p,date){
   _stCache.set(ck,o);return o;
 }
 
+const _smCache=new WeakMap();
+function _withSunMix(p){
+  if(_smCache.has(p))return _smCache.get(p);
+  const o={...p,Sunday:_repCap({Sunday:SUNDAY_MIX}).Sunday};_smCache.set(p,o);return o;
+}
 export function programFor(date){
   const base=date>=new Date(2026,9,12)?PROG_V7
     :date>=new Date(2026,9,5)?PROG_V4
@@ -927,7 +953,10 @@ export function programFor(date){
     :date>=new Date(2026,7,3)?PROG_V4
     :date>=new Date(2026,6,28)?PROG_V3:date>=new Date(2026,5,1)?PROG_V2:PROG_V1;
   const staged=_stage(date<new Date(2026,7,10)?_sp(base):base,date);
-  return date>=REP_CAP_FROM?_repCap(staged):staged;
+  const capped=date>=REP_CAP_FROM?_repCap(staged):staged;
+  // Sunday is a full-body machine day from SUN_MIX_FROM (same week key v7:
+  // Mon-Sat are untouched and Sunday's new su8_ ids carry no plan rows).
+  return date>=new Date(SUN_MIX_FROM+"T00:00:00")?_withSunMix(capped):capped;
 }
 
 // FLARE MODE (Nov 8, the user, after a mild back flare: "dial it down for

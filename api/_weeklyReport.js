@@ -16,7 +16,7 @@
 import { ctx } from "../src/runtime.js";
 import { PHASES, weekCountFrom, phaseFor, phaseCurveKg, eatKcalFor, dayDeficitCheck, phaseRequiredDeficit, phaseActiveTargets, restingFor, actualDeficit,
   weightVsCurve, projectedFinish, proteinTargetG, isRestDay, isoDate, addDaysIso, daysBetween, ACTIVE_MULT } from "../src/phase.js";
-import { programFor, weekKeyOf, DAYS, PR_ALIAS, prSlug, kg1, EX_DB, PROG_V1, PROG_V2, PROG_V3, PROG_V4, PROG_V5, PROG_V6, PROG_V7 } from "../src/constants.js";
+import { programFor, weekKeyOf, DAYS, PR_ALIAS, prSlug, kg1, EX_DB, PROG_V1, PROG_V2, PROG_V3, PROG_V4, PROG_V5, PROG_V6, PROG_V7, SUNDAY_MIX } from "../src/constants.js";
 
 const LB = 0.45359237;
 const toKg = (w, unit) => { const n = Number(w); return Number.isFinite(n) ? (unit === "lbs" ? n * LB : n) : null; };
@@ -33,7 +33,7 @@ const e1rm = (kg, reps) => (reps === 1 ? kg : kg * (1 + reps / 30));
 const NAMES = (() => {
   const out = {};
   const put = (k, v) => { if (k && !out[k]) out[k] = v; };
-  for (const P of [PROG_V7, PROG_V6, PROG_V5, PROG_V4, PROG_V3, PROG_V2, PROG_V1])
+  for (const P of [{ Sunday: SUNDAY_MIX }, PROG_V7, PROG_V6, PROG_V5, PROG_V4, PROG_V3, PROG_V2, PROG_V1])
     for (const day of Object.values(P)) for (const ex of (day.exercises || [])) { put(ex.id, ex.name); const s = prSlug(ex.name); put(PR_ALIAS[s] || s, ex.name); }
   for (const ex of EX_DB) { const s = prSlug(ex.name); put(PR_ALIAS[s] || s, ex.name); }
   return out;

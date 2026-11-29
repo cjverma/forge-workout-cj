@@ -2770,10 +2770,23 @@ ok("the longest streak is recomputed in weeks, not accumulated",
   // isRestDay drove the active-calorie target and was hardcoded to Sunday.
   // Southpaw rests WEDNESDAY and trains Sunday, so it handed out the rest
   // target (650) on leg day and the workout target (1500) on the rest day.
-  ok("rest day for nutrition is program-derived, not hardcoded to Sunday",
-    /export function isGymRestDay/.test(C) &&
-    /export function isRestDay\(dateIso\)\{return isGymRestDay/.test(PH) &&
-    !/getUTCDay\(\)===0/.test(PH));
+  ok("rest day for nutrition is program-derived; Sunday keeps rest-day targets only from the full-body switch (Nov 29), same date in both files",
+    /export function isGymRestDay/.test(C) && /return isGymRestDay\(dateIso\);/.test(PH) &&
+    /const SUN_REST_TARGETS_FROM="2026-11-29";/.test(PH) && /export const SUN_MIX_FROM="2026-11-29";/.test(C));
+  {
+    const K = await import("./src/constants.js");
+    const sun = K.programFor(new Date("2026-11-29T12:00:00")).Sunday, old = K.programFor(new Date("2026-11-22T12:00:00")).Sunday;
+    const v4 = new Set(Object.values(K.PROG_V4).flatMap((d) => d.exercises.map((e) => e.name)));
+    ok("Sunday from Nov 29 is a full-body machine day: gym work, no physio/floor work, every name from Southpaw, su8_ ids, one superset pair",
+      sun.exercises.some((e) => e.cat === "gym") && !sun.exercises.some((e) => e.cat === "physio" || /bird dog|dead bug|cat-cow|stretch|floss|glute bridge \(modified\)/i.test(e.name)) &&
+      sun.exercises.every((e) => v4.has(e.name) && /^su8_/.test(e.id)) && sun.exercises.filter((e) => e.ss === "su8_a").length === 2 &&
+      ["Leg Press Machine", "Chest Press Machine", "Seated Pulldown (Neutral Grip)", "Chest Supported Row"].every((n) => sun.exercises.some((e) => e.name === n)),
+      sun.exercises.map((e) => e.name).join(", "));
+    ok("past Sundays keep what they had (Nov 22 is still the physio rest day)", !old.exercises.some((e) => e.cat === "gym") && K.isGymRestDay("2026-11-22") && !K.isGymRestDay("2026-11-29"));
+    const PHm = await import("./src/phase.js");
+    ok("Sunday keeps rest-day targets after the switch (Nov 29 and Dec 6 are rest days for food/active); Monday is not",
+      PHm.isRestDay("2026-11-29") && PHm.isRestDay("2026-12-06") && !PHm.isRestDay("2026-11-30"));
+  }
 
   // Physio-only Wednesday (from Aug 10) is recovery, so it must still count as
   // a rest day for calories even though it is not an empty day.

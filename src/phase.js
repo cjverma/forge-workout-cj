@@ -157,7 +157,17 @@ export function phaseCorridor(p,dateIso){const e=phaseCurveKg(p,dateIso);return{
 // target (650) on leg day and the workout target (1500) on the rest day, an
 // 850 kcal error in both directions every week, plus skewed adherence counts.
 // Now derived from whatever the program actually schedules.
-export function isRestDay(dateIso){return isGymRestDay(dateIso);}
+// Rest day for TARGETS (food, Watch active, the workouts habit): no gym work,
+// or a Sunday from SUN_MIX_FROM. Sunday became a full-body machine day on
+// Nov 29 2026 and the user kept its rest-day food (1,200) and active (~560)
+// targets: the session is extra deficit, never a missed day.
+// Same date as SUN_MIX_FROM in constants.js (kept here so the engine stays
+// self-contained; test.js checks the two match).
+const SUN_REST_TARGETS_FROM="2026-11-29";
+export function isRestDay(dateIso){
+  if(dateIso>=SUN_REST_TARGETS_FROM&&new Date(dateIso+"T12:00:00Z").getUTCDay()===0)return true;
+  return isGymRestDay(dateIso);
+}
 // The day's food target: a phase may eat less on the rest day (eatKcalRest).
 // Nov 18 2026 (the user): "decrease overall calories to 1,400 a day eaten,
 // keep active calories as is". From EAT_CUT_FROM the 5 kg phases eat 1,400 on
