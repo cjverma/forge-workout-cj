@@ -421,8 +421,10 @@ it falls before.
 
 **The weekly deficit tracker** (Food tab, under the goal card; Oct 27,
 "we used to have a weekly tracker that tells us whether we are on track").
-A day's deficit only counts when food, the workout (training days only),
-Watch active AND resting are all logged: `dayDeficitCheck(date, trained)` in
+A day's deficit counts when food AND Watch active are logged (resting is
+the entered value, else 2,700). The workout is NOT required (Nov 29, the
+user: a skipped-workout day left out "inflates" the week's deficit; the Watch
+active number already covers it): `dayDeficitCheck(date, trained)` in
 `src/phase.js` is the one rule, and the weekly email uses it too (its
 average and weekly deficit come from complete days; `deficitDaysCounted`).
 Resting is the number the user ENTERED for the day (the Watch's actual),

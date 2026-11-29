@@ -731,8 +731,8 @@ try {
     await page.close();
   }
 
-  // Weekly deficit tracker (Oct 27): a day only counts with food, workout,
-  // active and resting logged; missing pieces are named; today waits.
+  // Weekly deficit tracker (Oct 27): a day counts with food and active logged
+  // (Nov 29: the workout is no longer required); today waits.
   {
     const { programFor: PF, weekKeyOf: WKO } = await import("./src/constants.js");
     const DAYN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -752,8 +752,8 @@ try {
     await page.evaluate(() => document.getElementById("nav-nutrition")?.click());
     await page.waitForTimeout(900);
     const txt = await page.evaluate(() => [...document.querySelectorAll("details.st-acc")].find((x) => /Weekly deficit/.test(x.textContent))?.textContent || "");
-    note("the weekly deficit tracker counts only complete days and names what is missing",
-      /2 of 3 days counted/.test(txt) && !/no resting/.test(txt) && /Not counted\s*No workout|No workout\s*Not counted/.test(txt) && /Counted tomorrow/.test(txt) && /Watch check: counting 75%/.test(txt) &&
+    note("the weekly deficit tracker counts every day with food and active, a skipped workout included (Nov 29)",
+      /3 of 3 days counted/.test(txt) && !/no resting/.test(txt) && !/No workout/.test(txt) && /Counted tomorrow/.test(txt) && /Watch check: counting 75%/.test(txt) &&
       /The week needs 15,8\d\d kcal/.test(txt) && /Last 4 weeks/.test(txt) && !/undefined|NaN|null/.test(txt), txt.slice(0, 400));
     await page.close();
   }
