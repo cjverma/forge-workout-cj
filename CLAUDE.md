@@ -595,6 +595,19 @@ cues are stripped in V7. The split line below is the ORIGINAL Southpaw order.
   renumbering exercise-id prefixes** (`m4_`/`t4_`/`w4_`/`th4_`/`f4_`/`sa4_`/`su4_`)
   so ids match their day; `node test.js` checks for duplicates.
 
+### Sunday is a full-body machine day from Nov 29 2026
+The user: "make Sunday a mix exercise day, mostly machines, no floor
+exercises"; picked normal loads, kept Sunday's rest-day targets and dropped
+the floor physio. `SUNDAY_MIX` in `src/constants.js` (ids `su8_`, every name
+taken from `PROG_V4` so PRs carry over; unknown names throw), applied by
+`programFor` from `SUN_MIX_FROM` without a new program key (Mon-Sat are
+unchanged). Earlier Sundays keep their physio. For TARGETS Sunday stays a rest
+day: `isRestDay` in `src/phase.js` (`SUN_REST_TARGETS_FROM`, the same date,
+tested) keeps food 1,200 and the lower active target, and the workouts habit
+never charges it; the streak and the 7 PM nudge see it as a gym day
+(`isGymRestDay`). The user chose this over the recovery rule (Sat chest and
+shoulders, Mon legs and shoulders sit either side).
+
 ### Staged introduction (`from:"ISO"`)
 A new movement carries `from:"2026-08-17"` and **does not exist** before that
 date. `_stage()` in `programFor` filters it out, the same way `_sp()` strips
