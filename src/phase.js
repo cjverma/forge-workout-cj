@@ -259,7 +259,11 @@ export function dayDeficitCheck(dateIso,trained){
   const logged=Number(nd.restingOverride)>0?Number(nd.restingOverride):null;
   const missing=[];
   if(!(eaten>0))missing.push("food");
-  if(!isRestDay(dateIso)&&!trained)missing.push("workout");
+  // No workout requirement (Nov 29, the user: "even if I don't hit start
+  // workout, as long as there's active calories and food logged, we need to
+  // count that"): a skipped-workout day is usually a smaller deficit, so
+  // leaving it out inflated the week. The deficit already comes from the
+  // Watch active number, which covers whatever was or wasn't done.
   if(!(Number(nd.active)>0))missing.push("active");
   if(fixed==null&&logged==null)missing.push("resting");
   if(missing.length)return{complete:false,missing,expected,deficit:null};

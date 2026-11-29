@@ -283,8 +283,9 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
     const ok1 = D.dayDeficitCheck("2026-11-03", true), noWk = D.dayDeficitCheck("2026-11-03", false);
     ok("a day with food, workout, active and resting counts: 2,700 + 0.75 x 1,200 - 1,450 = 2,150, against the plan's ~2,313 (phase 1)",
       ok1.complete && ok1.deficit === 2150 && Math.abs(ok1.expected - 2313) <= 2, JSON.stringify(ok1));
-    ok("a missing workout, food or active log keeps the day out and names what is missing",
-      !noWk.complete && noWk.missing.join() === "workout" && noWk.deficit === null &&
+    ok("a training day with food and active counts even with no workout logged (Nov 29: leaving skipped-workout days out inflated the week)",
+      noWk.complete && noWk.deficit === ok1.deficit, JSON.stringify(noWk));
+    ok("a missing food or active log keeps the day out and names what is missing",
       D.dayDeficitCheck("2026-11-05", true).missing.join() === "food" &&
       D.dayDeficitCheck("2026-11-06", true).missing.join() === "food,active");
     ok("resting is the actual number entered (3,100 counts as 3,100), and 2,700 only until one is entered",
@@ -2173,8 +2174,8 @@ ok("the longest streak is recomputed in weeks, not accumulated",
         ok("with no AI coach the email falls back to the rule-based verdict and focus",
           rep.html.includes(x.verdict) && (rep.html.match(/<li /g) || []).length <= 3 && !/>Diet</.test(rep.html));
         ok("the report verdict is measured against the live 5 kg phase (130 to 125 by Nov 12)", /On track for 125 kg\./.test(x.verdict) && x.vs && x.vs.date === "2026-11-01" && x.goal.targetKg === 125 && x.goal.startKg === 130, x.verdict + " " + JSON.stringify(x.goal));
-        ok("the email's weekly deficit counts only complete days (Saturday logged food but no workout, so it is out)",
-          x.nut.deficitDaysCounted === 4 && x.nut.daysLogged === 5, JSON.stringify({ c: x.nut.deficitDaysCounted, l: x.nut.daysLogged }));
+        ok("the email's weekly deficit counts every day with food and active, workout or not (Saturday counts, Nov 29)",
+          x.nut.deficitDaysCounted === 5 && x.nut.daysLogged === 5, JSON.stringify({ c: x.nut.deficitDaysCounted, l: x.nut.daysLogged }));
         ok("the report scores nutrition against the phase (1,500 kcal, 2,265 deficit in the 17-day phase 1; Mon Oct 26 is before the plan, so 6 days)",
           x.eatTarget === 1500 && x.req === 2265 && x.nut.daysLogged === 5 && x.nut.daysElapsed === 6 && x.nut.avgKcal === 1450 && x.nut.onTarget === 5, JSON.stringify(x.nut));
         ok("5 of 6 workouts is not flagged (streak rule), a missing food log is",
