@@ -434,7 +434,10 @@ Watch calibration uses the same actual-else-2,700 resting. An incomplete day sho
 no workout" etc.; today shows "Today, counted tomorrow". A week with more
 than 2 uncounted finished days (or under 5 of 7 once over) shows "Not
 enough data" instead of a verdict: skipped days tend to be the bad ones.
-The card also shows the week's weight change vs the plan line. **Watch
+The card also shows the week's weight change vs the plan line. **On Monday** (until the new week has a finished day) the card shows LAST
+week in full: its rows, final total, verdict and weight change, plus a
+"This week starts" row for today (Nov 30, the user: "it says counted tomorrow
+but it's Monday already"; `lastMode` in `weekDeficitHtml`). **Watch
 calibration** (`activeCalibration`/`activeMult` in `src/phase.js`): from
 Nov 9 + 3 weeks, the weight actually lost over the last 4 weeks sets how much
 of the Watch's active number counts (clamped 50-100%, default 75%; **from Nov
@@ -442,7 +445,10 @@ of the Watch's active number counts (clamped 50-100%, default 75%; **from Nov
 active calories to 70%", `ACTIVE_MULT_FROM`/`activeMultBase`; earlier days keep
 75%; every screen reads `activeMult(date)`, never the fixed `ACTIVE_MULT`, so
 the active targets rose ~7%, 1,301 -> 1,394 on training days); targets
-and the tracker use it. "On track" compares the counted days' deficit with what
+and the tracker use it. **From Nov 30 2026 the share is FIXED** (the user: "keep
+calculation at 70%... changing based on weight loss makes plan
+unsustainable"): `activeMult(date)` returns `activeMultBase(date)` (70% from
+Nov 19, 75% before); `activeCalibration` is no longer read. "On track" compares the counted days' deficit with what
 the plan needed from those same days (`phaseDayDeficit`, at the fixed 2,700
 resting and the day's food and active targets): within 5% is on track. The
 card also lists the last 4 weeks. The old Settings card (behind

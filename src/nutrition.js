@@ -825,8 +825,14 @@ const gapSort=rows=>[...rows.filter(r=>r.state==="open"),...rows.filter(r=>r.sta
 function weekDeficitHtml(){
   const t=isoToday();
   const thisMon=mondayOfIso(t);
-  const w=weekDeficitSummary(thisMon);
+  const w0=weekDeficitSummary(thisMon);
   if(!phaseFor(t))return"";
+  // Monday (Nov 30, the user: "it says counted tomorrow but it's Monday
+  // already"): until the new week has a finished day, the card shows LAST
+  // week in full, which is the week whose numbers are now final.
+  const lastMode=!w0.finished;
+  const wkMon=lastMode?addDaysIso(thisMon,-7):thisMon;
+  const w=lastMode?weekDeficitSummary(wkMon):w0;
   const n=x=>Math.round(Math.abs(x)).toLocaleString();
   const kg=x=>(Math.abs(x)/7700).toFixed(1);
   const dayLbl=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
@@ -840,41 +846,41 @@ function weekDeficitHtml(){
     return x.deficit>=x.expected?gapRow("done",dayLbl(x.d),`${n(x.deficit)} of ${n(x.expected)}`)
       :gapRow("open",dayLbl(x.d),`${n(x.expected-x.deficit)} short`,`${n(x.deficit)} of ${n(x.expected)}`);
   }).join("");
-  const past=[1,2,3,4].map(k=>{const m=addDaysIso(thisMon,-7*k);if(!phaseFor(addDaysIso(m,6))&&!phaseFor(m))return"";const s=weekDeficitSummary(m),pv=verdict(s);
+  const past=(lastMode?[2,3,4,5]:[1,2,3,4]).map(k=>{const m=addDaysIso(thisMon,-7*k);if(!phaseFor(addDaysIso(m,6))&&!phaseFor(m))return"";const s=weekDeficitSummary(m),pv=verdict(s);
     return line("Week of "+fmtDate(m),s.counted?`${pv.txt}, ${s.counted} of 7 days counted`:"No complete days",s.counted?pv.col:"var(--mid)");}).join("");
   // The scale is the real answer: this week's weight change vs the plan line.
   const ws=S.nutrition?.weights||{};
   const wk=Object.keys(ws).filter(k=>k<=t&&ws[k]!=null).sort();
-  const w0k=wk.filter(k=>k<thisMon).pop()||wk.find(k=>k>=thisMon),w1k=wk.filter(k=>k>=thisMon).pop();
+  const wEndK=lastMode?addDaysIso(wkMon,6):t;
+  const w0k=wk.filter(k=>k<wkMon).pop()||wk.find(k=>k>=wkMon),w1k=wk.filter(k=>k>=wkMon&&k<=wEndK).pop();
   const pph=phaseFor(t);
   let weightLine="";
   if(w0k&&w1k&&w0k!==w1k&&pph){
     const act=Math.round((Number(ws[w1k])-Number(ws[w0k]))*10)/10;
     const plan=Math.round((phaseCurveKg(phaseFor(w1k)||pph,w1k)-phaseCurveKg(phaseFor(w0k)||pph,w0k))*10)/10;
-    weightLine=act<=plan+0.2?gapRow("done","Weight this week",`${act>0?"+":""}${act.toFixed(1)} kg`,`Plan ${plan.toFixed(1)} kg`)
-      :gapRow("open","Weight this week",`${(act-plan).toFixed(1)} kg over plan`,`${act>0?"+":""}${act.toFixed(1)} kg, plan ${plan.toFixed(1)} kg`);
+    weightLine=act<=plan+0.2?gapRow("done",lastMode?"Weight last week":"Weight this week",`${act>0?"+":""}${act.toFixed(1)} kg`,`Plan ${plan.toFixed(1)} kg`)
+      :gapRow("open",lastMode?"Weight last week":"Weight this week",`${(act-plan).toFixed(1)} kg over plan`,`${act>0?"+":""}${act.toFixed(1)} kg, plan ${plan.toFixed(1)} kg`);
   }
-  const cal=activeCalibration(t);
-  const calLine=cal.ready
-    ?`Watch check: your weight trend says ${Math.round(cal.mult*100)}% of the Watch's active calories are real (${cal.lostKg} kg lost vs ${cal.predictedKg} kg predicted), so targets use ${Math.round(cal.mult*100)}%.`
-    :`Watch check: counting ${Math.round(cal.mult*100)}% of the Watch's active calories until there are 3 weeks of logs and weigh-ins${cal.readyOn?` (from ${fmtDate(cal.readyOn)})`:""}. Then the weight trend can lower it, never raise it above ${Math.round(cal.mult*100)}%.`;
+  // Fixed 70% (Nov 30, the user): the weight trend no longer changes it.
+  const calLine=`Watch check: counting ${Math.round(activeMult(t)*100)}% of the Watch's active calories. It stays fixed.`;
   // The one thing to fix this week, said once at the top.
   const daysLeft=w.days.filter(x=>x.state==="today"||x.state==="future").length;
   const note=w.counted&&w.thin?gapNote("Not enough data",`${w.finished-w.counted} day${w.finished-w.counted===1?"":"s"} not counted. Skipped days tend to be the bad ones.`)
-    :w.counted&&w.gap<-0.05*w.need?gapNote(`${n(w.gap)} kcal short so far`,daysLeft?`About ${n(-w.gap/daysLeft)} kcal a day, from less food or more activity, closes it by Sunday.`:"The week is over: carry it into next week.")
+    :w.counted&&w.gap<-0.05*w.need?gapNote(`${n(w.gap)} kcal short${lastMode?"":" so far"}`,daysLeft&&!lastMode?`About ${n(-w.gap/daysLeft)} kcal a day, from less food or more activity, closes it by Sunday.`:"The week is over: carry it into next week.")
     :"";
-  const head=!w.counted?(w.finished?"No complete day yet":"Week starting"):w.thin?`Not enough data, ${w.finished-w.counted} days missing`:`${v.txt}`;
+  const head=(lastMode?"Last week: ":"")+(!w.counted?(w.finished?"No complete day yet":"Week starting"):w.thin?`Not enough data, ${w.finished-w.counted} days missing`:`${v.txt}`);
   return`<details class="st-acc" open>
     <summary><div><div>${icon("chart",20)} Weekly deficit</div><div class="st-acc-sub">${head}${w.counted?`, ${w.counted} of ${w.finished} days counted`:""}</div></div></summary>
     <div class="st-acc-inner" style="padding-top:10px">
       ${note}
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
-        <span style="font-size:15px;color:var(--mid)">This week so far</span>
+        <span style="font-size:15px;color:var(--mid)">${lastMode?`Last week, ${fmtDate(wkMon)} to ${fmtDate(addDaysIso(wkMon,6))}`:"This week so far"}</span>
         <span style="font-family:var(--font-num);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--white)">${w.counted?n(w.total):"0"} <span style="font-size:15px;font-weight:400;color:var(--mid)">of ${n(w.need)} kcal</span></span>
       </div>
-      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week needs ${n(w.weekNeed)} kcal. A day counts once food, the workout and active calories are logged. Resting is the number you enter, or 2,700 until you do.</div>
+      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter, or 2,700 until you do.</div>
       ${weightLine}
       ${rows}
+      ${lastMode?gapRow("wait",dayLbl(t),"This week starts","Today is counted tomorrow"):""}
       <div style="font-size:13px;color:var(--mid);margin-top:10px">${calLine}</div>
       ${past?`<div style="font-size:13px;font-weight:600;color:var(--mid);margin-top:14px">Last 4 weeks</div>${past}`:""}
     </div>
