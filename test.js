@@ -298,6 +298,8 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
     ok("Watch calibration waits for 3 weeks of data (70% from Nov 19 until Nov 30), then the weight trend sets the share, never above 70%",
       !early.ready && early.mult === 0.7 && early.readyOn === "2026-11-30" && late.ready && late.lostKg < late.predictedKg && late.mult <= 0.7 && late.mult >= 0.5,
       JSON.stringify({ early, late }));
+    ok("the counted share of Watch active is FIXED at 70% from Nov 19 (75% before), whatever the weight trend says (Nov 30)",
+      C.activeMult("2026-12-07") === 0.7 && C.activeMult("2026-11-30") === 0.7 && C.activeMult("2026-11-10") === 0.75, JSON.stringify({ d7: C.activeMult("2026-12-07"), cal: late.mult }));
     ok("the rest day needs no workout to count",
       D.dayDeficitCheck("2026-11-01", false).complete === true);
   }

@@ -325,7 +325,12 @@ export function activeCalibration(dateIso){
   if(_calMemo.size>400)_calMemo.clear();
   _calMemo.set(key,res);return res;
 }
-export function activeMult(dateIso){return activeCalibration(dateIso).mult;}
+// FIXED, never from the weight trend (Nov 30 2026, the user: "keep
+// calculation at 70% for calories burned. Changing based on weight loss makes
+// plan unsustainable"): the calibration below turned on that day and moved
+// every active target. 70% from Nov 19, 75% before. activeCalibration stays
+// for reference only; nothing reads its mult.
+export function activeMult(dateIso){return activeMultBase(dateIso);}
 export function actualDeficit(dateIso){
   const S=phaseStore();
   const nd=S.nutrition?.days?.[dateIso]||{};

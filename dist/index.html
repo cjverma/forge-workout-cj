@@ -3293,7 +3293,12 @@ function activeCalibration(dateIso){
   if(_calMemo.size>400)_calMemo.clear();
   _calMemo.set(key,res);return res;
 }
-function activeMult(dateIso){return activeCalibration(dateIso).mult;}
+// FIXED, never from the weight trend (Nov 30 2026, the user: "keep
+// calculation at 70% for calories burned. Changing based on weight loss makes
+// plan unsustainable"): the calibration below turned on that day and moved
+// every active target. 70% from Nov 19, 75% before. activeCalibration stays
+// for reference only; nothing reads its mult.
+function activeMult(dateIso){return activeMultBase(dateIso);}
 function actualDeficit(dateIso){
   const S=phaseStore();
   const nd=S.nutrition?.days?.[dateIso]||{};
@@ -6975,10 +6980,8 @@ function weekDeficitHtml(){
     weightLine=act<=plan+0.2?gapRow("done","Weight this week",`${act>0?"+":""}${act.toFixed(1)} kg`,`Plan ${plan.toFixed(1)} kg`)
       :gapRow("open","Weight this week",`${(act-plan).toFixed(1)} kg over plan`,`${act>0?"+":""}${act.toFixed(1)} kg, plan ${plan.toFixed(1)} kg`);
   }
-  const cal=activeCalibration(t);
-  const calLine=cal.ready
-    ?`Watch check: your weight trend says ${Math.round(cal.mult*100)}% of the Watch's active calories are real (${cal.lostKg} kg lost vs ${cal.predictedKg} kg predicted), so targets use ${Math.round(cal.mult*100)}%.`
-    :`Watch check: counting ${Math.round(cal.mult*100)}% of the Watch's active calories until there are 3 weeks of logs and weigh-ins${cal.readyOn?` (from ${fmtDate(cal.readyOn)})`:""}. Then the weight trend can lower it, never raise it above ${Math.round(cal.mult*100)}%.`;
+  // Fixed 70% (Nov 30, the user): the weight trend no longer changes it.
+  const calLine=`Watch check: counting ${Math.round(activeMult(t)*100)}% of the Watch's active calories. It stays fixed.`;
   // The one thing to fix this week, said once at the top.
   const daysLeft=w.days.filter(x=>x.state==="today"||x.state==="future").length;
   const note=w.counted&&w.thin?gapNote("Not enough data",`${w.finished-w.counted} day${w.finished-w.counted===1?"":"s"} not counted. Skipped days tend to be the bad ones.`)
