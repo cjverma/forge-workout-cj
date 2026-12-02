@@ -267,6 +267,26 @@ async function calfNotes(state) {
 async function exercisesFlow(state) {
   const h = await boot({ state }); const p = h.page;
   const key = await p.evaluate(() => "Wednesday_" + wk());
+  // Dec 2 (the user's screenshot): with the keyboard up, the tab bar covered
+  // the search box and the results opened underneath it.
+  await flow("exercise search while typing: tab bar hides, box scrolls up, results fit", async () => {
+    await p.evaluate(() => toggleCF()); await wait(p, 450);
+    await p.fill("#cfSearch", "seated dip"); await wait(p, 300);
+    const r = await p.evaluate(() => {
+      const nav = getComputedStyle(document.querySelector(".bot-nav")).display;
+      const ms = document.getElementById("mainScroll").getBoundingClientRect();
+      const cf = document.getElementById("cf").getBoundingClientRect();
+      const dd = document.getElementById("cfDD").getBoundingClientRect();
+      const first = document.querySelector("#cfDD .dd-name")?.textContent;
+      return { nav, cfOff: Math.round(cf.top - ms.top), ddBottom: Math.round(dd.bottom), vh: innerHeight, first };
+    });
+    await p.evaluate(() => document.activeElement.blur()); await wait(p, 300);
+    const navBack = await p.evaluate(() => getComputedStyle(document.querySelector(".bot-nav")).display);
+    await p.evaluate(() => toggleCF()); await wait(p);
+    note("typing in the exercise search hides the tab bar, puts the box at the top, keeps the list on screen; Seated Dip first",
+      r.nav === "none" && r.cfOff >= 0 && r.cfOff <= 24 && r.ddBottom <= r.vh && r.first === "Hoist ROC-IT Seated Dip" && navBack !== "none",
+      JSON.stringify({ ...r, navBack }));
+  });
   await flow("library add + swap + restore", async () => {
     await p.evaluate(() => toggleCF()); await wait(p);
     await p.fill("#cfSearch", "crossover"); await wait(p, 400);
