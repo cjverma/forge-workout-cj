@@ -1822,6 +1822,7 @@ const EX_DB=[
   {name:"Hoist ROC-IT Abdominal Crunch",cat:"Gym",hint:"20-35 kg",sets:3,reps:15,url:"https://www.youtube.com/results?search_query=hoist+roc+it+abdominal+crunch",cue:"Back supported through the whole crunch. Controlled, never yanked.",muscles:["core","abs"],tags:["hoist","machine","selectorised","roc-it","core","abs"]},
   {name:"Hoist ROC-IT Biceps Curl",cat:"Gym",hint:"15-25 kg",sets:3,reps:12,url:"https://www.youtube.com/results?search_query=hoist+roc+it+biceps+curl",cue:"Arms fixed on the pad. Slow at the bottom.",muscles:["biceps"],tags:["hoist","machine","selectorised","roc-it","biceps"]},
   {name:"Hoist ROC-IT Triceps Extension",cat:"Gym",hint:"20-30 kg",sets:3,reps:"10-12",url:"https://www.youtube.com/results?search_query=hoist+roc+it+triceps+extension",cue:"Elbows pinned. Full lockout under control.",muscles:["triceps"],tags:["hoist","machine","selectorised","roc-it","triceps"]},
+  {name:"Hoist ROC-IT Seated Dip",cat:"Gym",hint:"Level 5-8",sets:3,reps:"10-12",url:"https://www.youtube.com/results?search_query=hoist+roc+it+seated+dip",cue:"Seated, back on the pad, chest up. Press the handles down to a soft lockout, then let them rise under control.",muscles:["triceps","chest","front delt"],tags:["hoist","machine","selectorised","roc-it","seated","dip","triceps","press"]},
   {name:"Hoist Pec Fly / Rear Delt",cat:"Gym",hint:"25-35 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+pec+fly+rear+delt+machine",cue:"Same frame both ways. Chest facing out for flies, facing in for rear delts.",muscles:["chest","rear delt"],tags:["hoist","machine","selectorised","fly","chest","rear delt"]},
   {name:"Hoist Lateral Raise",cat:"Gym",hint:"15-25 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+lateral+raise+machine",cue:"Pads on the forearms. Stop at shoulder height, no higher.",muscles:["side delt"],tags:["hoist","machine","selectorised","lateral","delts"]},
   {name:"Hoist Glute Master",cat:"Gym",hint:"25-45 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+glute+master+machine",cue:"Torso braced, drive from the glute. No lower-back arch at the top.",muscles:["glutes","hamstrings"],tags:["hoist","machine","selectorised","glutes","supported"]},
@@ -9191,7 +9192,10 @@ function restoreDailyBackup(dateStr){
   S=state;
   S._lastAutoBackupDay=today;
   save();
-  if(todayBak)localStorage.setItem("f5_daily_"+today,todayBak);
+  // lsSet, not a bare setItem: on a full phone the bare write threw AFTER
+  // save(), so restore_all was never queued and the next server pull silently
+  // undid the restore. lsSet frees older copies (never today's) and never throws.
+  if(todayBak)lsSet("f5_daily_"+today,todayBak);
   queueMutation("restore_all",{state:S});showToast("Backup restored ✓");location.reload();
 }
 
