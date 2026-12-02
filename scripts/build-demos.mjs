@@ -118,6 +118,7 @@ export const ALIASES = {
   "Hoist ROC-IT Leg Curl": "Seated_Leg_Curl",
   "Hoist ROC-IT Biceps Curl": "Machine_Bicep_Curl",
   "Hoist ROC-IT Triceps Extension": "Machine_Triceps_Extension",
+  "Hoist ROC-IT Seated Dip": "Dip_Machine",
   "Hoist Glute Master": "Glute_Kickback",
 };
 

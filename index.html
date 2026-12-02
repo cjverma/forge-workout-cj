@@ -468,6 +468,11 @@ input[type="number"],input[inputmode="decimal"],input[inputmode="numeric"],
 .cf-inp::placeholder{color:var(--dim);}
 .search-dd{position:absolute;top:100%;left:0;right:0;z-index:50;background:var(--s2);border:1px solid var(--orange);border-top:none;border-radius:0 0 10px 10px;max-height:340px;overflow-y:auto;display:none;box-shadow:var(--shadow-lift);}
 .search-dd.show{display:block;}
+/* Keyboard open (Dec 2): the tab bar hides while typing, as in Apple's apps,
+   and the Workout page gets room to scroll the exercise search to the top so
+   its results sit above the keyboard. */
+body.kb-open .bot-nav{display:none;}
+body.kb-open #mainScroll:has(.custom-form.open){padding-bottom:70vh;}
 .dd-item{padding:13px 14px;font-size:14px;font-weight:500;cursor:pointer;border-bottom:1px solid var(--b1);transition:background .1s;display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .dd-item:last-child{border:none;}
 .dd-item:active{background:var(--s3);}

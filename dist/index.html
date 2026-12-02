@@ -468,6 +468,11 @@ input[type="number"],input[inputmode="decimal"],input[inputmode="numeric"],
 .cf-inp::placeholder{color:var(--dim);}
 .search-dd{position:absolute;top:100%;left:0;right:0;z-index:50;background:var(--s2);border:1px solid var(--orange);border-top:none;border-radius:0 0 10px 10px;max-height:340px;overflow-y:auto;display:none;box-shadow:var(--shadow-lift);}
 .search-dd.show{display:block;}
+/* Keyboard open (Dec 2): the tab bar hides while typing, as in Apple's apps,
+   and the Workout page gets room to scroll the exercise search to the top so
+   its results sit above the keyboard. */
+body.kb-open .bot-nav{display:none;}
+body.kb-open #mainScroll:has(.custom-form.open){padding-bottom:70vh;}
 .dd-item{padding:13px 14px;font-size:14px;font-weight:500;cursor:pointer;border-bottom:1px solid var(--b1);transition:background .1s;display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .dd-item:last-child{border:none;}
 .dd-item:active{background:var(--s3);}
@@ -1822,6 +1827,7 @@ const EX_DB=[
   {name:"Hoist ROC-IT Abdominal Crunch",cat:"Gym",hint:"20-35 kg",sets:3,reps:15,url:"https://www.youtube.com/results?search_query=hoist+roc+it+abdominal+crunch",cue:"Back supported through the whole crunch. Controlled, never yanked.",muscles:["core","abs"],tags:["hoist","machine","selectorised","roc-it","core","abs"]},
   {name:"Hoist ROC-IT Biceps Curl",cat:"Gym",hint:"15-25 kg",sets:3,reps:12,url:"https://www.youtube.com/results?search_query=hoist+roc+it+biceps+curl",cue:"Arms fixed on the pad. Slow at the bottom.",muscles:["biceps"],tags:["hoist","machine","selectorised","roc-it","biceps"]},
   {name:"Hoist ROC-IT Triceps Extension",cat:"Gym",hint:"20-30 kg",sets:3,reps:"10-12",url:"https://www.youtube.com/results?search_query=hoist+roc+it+triceps+extension",cue:"Elbows pinned. Full lockout under control.",muscles:["triceps"],tags:["hoist","machine","selectorised","roc-it","triceps"]},
+  {name:"Hoist ROC-IT Seated Dip",cat:"Gym",hint:"Level 5-8",sets:3,reps:"10-12",url:"https://www.youtube.com/results?search_query=hoist+roc+it+seated+dip",cue:"Seated, back on the pad, chest up. Press the handles down to a soft lockout, then let them rise under control.",muscles:["triceps","chest","front delt"],tags:["hoist","machine","selectorised","roc-it","seated","dip","triceps","press"]},
   {name:"Hoist Pec Fly / Rear Delt",cat:"Gym",hint:"25-35 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+pec+fly+rear+delt+machine",cue:"Same frame both ways. Chest facing out for flies, facing in for rear delts.",muscles:["chest","rear delt"],tags:["hoist","machine","selectorised","fly","chest","rear delt"]},
   {name:"Hoist Lateral Raise",cat:"Gym",hint:"15-25 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+lateral+raise+machine",cue:"Pads on the forearms. Stop at shoulder height, no higher.",muscles:["side delt"],tags:["hoist","machine","selectorised","lateral","delts"]},
   {name:"Hoist Glute Master",cat:"Gym",hint:"25-45 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+glute+master+machine",cue:"Torso braced, drive from the glute. No lower-back arch at the top.",muscles:["glutes","hamstrings"],tags:["hoist","machine","selectorised","glutes","supported"]},
@@ -2964,6 +2970,31 @@ function toggleTheme() {
 window.toggleTheme = toggleTheme;
 window.closeMilestone = closeMilestone;
 window.__showCelebration = showCelebration; // the layout audit opens it
+
+// ── KEYBOARD OPEN ───────────────────────────────────────────────────────────
+// Dec 2 (the user's screenshot): iOS keeps the fixed tab bar sitting on top of
+// the keyboard, so it covered the exercise search box and the results list
+// opened underneath it. While a text field has focus, body.kb-open hides the
+// tab bar, as Apple's own apps do. The short delay on blur stops it flickering
+// when focus moves from one field to the next.
+const _KB_NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|file|color|image|hidden)$/i;
+function isTypingField(el) {
+  return !!el && (el.tagName === "TEXTAREA" || el.isContentEditable ||
+    (el.tagName === "INPUT" && !_KB_NOT_TEXT.test(el.type || "")));
+}
+let _kbTimer = null;
+document.addEventListener("focusin", (e) => {
+  if (!isTypingField(e.target)) return;
+  clearTimeout(_kbTimer);
+  document.body.classList.add("kb-open");
+});
+document.addEventListener("focusout", (e) => {
+  if (!isTypingField(e.target)) return;
+  clearTimeout(_kbTimer);
+  _kbTimer = setTimeout(() => {
+    if (!isTypingField(document.activeElement)) document.body.classList.remove("kb-open");
+  }, 150);
+});
 
 
 
@@ -4647,7 +4678,7 @@ function renderW(){
     <div class="custom-form" id="cf">
       <label class="cf-label">Search exercise library</label>
       <div class="search-wrap">
-        <input class="cf-inp" id="cfSearch" placeholder="Type exercise name to search..." oninput="searchEx(this.value,'${cDay}')" autocomplete="off">
+        <input class="cf-inp" id="cfSearch" placeholder="Type exercise name to search..." oninput="searchEx(this.value,'${cDay}')" onfocus="cfFocus()" autocomplete="off" enterkeyhint="search">
         <div class="search-dd" id="cfDD"></div>
       </div>
       <div style="font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:0.2px">Tap + to add it to today.</div>
@@ -5218,8 +5249,29 @@ function searchEx(q,day){
     </div>
     ${btn}
   </div>`;}).join("");
-  dd.dataset.r=JSON.stringify(results.map(({e})=>e));dd.classList.add("show");
+  dd.dataset.r=JSON.stringify(results.map(({e})=>e));dd.classList.add("show");fitCfDD();
 }
+
+// Dec 2 (the user's screenshot): with the keyboard up, the search box sat at
+// the bottom edge and its results opened under the keyboard. On focus, once
+// the keyboard has risen, scroll the form to the top of what is visible and
+// size the list to the room left above the keyboard (visualViewport).
+function cfVisible(){const vv=window.visualViewport;return vv?{top:vv.offsetTop,bottom:vv.offsetTop+vv.height}:{top:0,bottom:window.innerHeight};}
+function fitCfDD(){
+  const dd=document.getElementById("cfDD"),inp=document.getElementById("cfSearch");if(!dd||!inp)return;
+  const room=cfVisible().bottom-inp.getBoundingClientRect().bottom-12;
+  dd.style.maxHeight=Math.round(Math.max(160,Math.min(340,room)))+"px";
+}
+function cfFocus(){
+  setTimeout(()=>{
+    const ms=document.getElementById("mainScroll"),cf=document.getElementById("cf");
+    if(!ms||!cf||document.activeElement?.id!=="cfSearch")return;
+    const top=Math.max(ms.getBoundingClientRect().top,cfVisible().top)+8;
+    ms.scrollTop+=cf.getBoundingClientRect().top-top;
+    fitCfDD();
+  },350);
+}
+window.visualViewport?.addEventListener("resize",()=>{if(document.activeElement?.id==="cfSearch")fitCfDD();});
 
 // AI-suggested safe swap when a search hit is blocked by spine-safety rules.
 // Single-slot pending state is fine — only one suggestion flow is ever active
@@ -5870,6 +5922,7 @@ ctx.currentStreak=currentStreak;
 window.delSet=delSet;
 window.toggleCF=toggleCF;
 window.searchEx=searchEx;
+window.cfFocus=cfFocus;
 window.addFromDB=addFromDB;
 window.addFreeform=addFreeform;
 window.addFromAlt=addFromAlt;
@@ -9191,7 +9244,10 @@ function restoreDailyBackup(dateStr){
   S=state;
   S._lastAutoBackupDay=today;
   save();
-  if(todayBak)localStorage.setItem("f5_daily_"+today,todayBak);
+  // lsSet, not a bare setItem: on a full phone the bare write threw AFTER
+  // save(), so restore_all was never queued and the next server pull silently
+  // undid the restore. lsSet frees older copies (never today's) and never throws.
+  if(todayBak)lsSet("f5_daily_"+today,todayBak);
   queueMutation("restore_all",{state:S});showToast("Backup restored ✓");location.reload();
 }
 

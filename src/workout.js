@@ -564,7 +564,7 @@ export function renderW(){
     <div class="custom-form" id="cf">
       <label class="cf-label">Search exercise library</label>
       <div class="search-wrap">
-        <input class="cf-inp" id="cfSearch" placeholder="Type exercise name to search..." oninput="searchEx(this.value,'${cDay}')" autocomplete="off">
+        <input class="cf-inp" id="cfSearch" placeholder="Type exercise name to search..." oninput="searchEx(this.value,'${cDay}')" onfocus="cfFocus()" autocomplete="off" enterkeyhint="search">
         <div class="search-dd" id="cfDD"></div>
       </div>
       <div style="font-size:11px;color:var(--dim);margin-top:8px;letter-spacing:0.2px">Tap + to add it to today.</div>
@@ -1135,8 +1135,29 @@ function searchEx(q,day){
     </div>
     ${btn}
   </div>`;}).join("");
-  dd.dataset.r=JSON.stringify(results.map(({e})=>e));dd.classList.add("show");
+  dd.dataset.r=JSON.stringify(results.map(({e})=>e));dd.classList.add("show");fitCfDD();
 }
+
+// Dec 2 (the user's screenshot): with the keyboard up, the search box sat at
+// the bottom edge and its results opened under the keyboard. On focus, once
+// the keyboard has risen, scroll the form to the top of what is visible and
+// size the list to the room left above the keyboard (visualViewport).
+function cfVisible(){const vv=window.visualViewport;return vv?{top:vv.offsetTop,bottom:vv.offsetTop+vv.height}:{top:0,bottom:window.innerHeight};}
+function fitCfDD(){
+  const dd=document.getElementById("cfDD"),inp=document.getElementById("cfSearch");if(!dd||!inp)return;
+  const room=cfVisible().bottom-inp.getBoundingClientRect().bottom-12;
+  dd.style.maxHeight=Math.round(Math.max(160,Math.min(340,room)))+"px";
+}
+function cfFocus(){
+  setTimeout(()=>{
+    const ms=document.getElementById("mainScroll"),cf=document.getElementById("cf");
+    if(!ms||!cf||document.activeElement?.id!=="cfSearch")return;
+    const top=Math.max(ms.getBoundingClientRect().top,cfVisible().top)+8;
+    ms.scrollTop+=cf.getBoundingClientRect().top-top;
+    fitCfDD();
+  },350);
+}
+window.visualViewport?.addEventListener("resize",()=>{if(document.activeElement?.id==="cfSearch")fitCfDD();});
 
 // AI-suggested safe swap when a search hit is blocked by spine-safety rules.
 // Single-slot pending state is fine — only one suggestion flow is ever active
@@ -1787,6 +1808,7 @@ ctx.currentStreak=currentStreak;
 window.delSet=delSet;
 window.toggleCF=toggleCF;
 window.searchEx=searchEx;
+window.cfFocus=cfFocus;
 window.addFromDB=addFromDB;
 window.addFreeform=addFreeform;
 window.addFromAlt=addFromAlt;

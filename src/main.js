@@ -577,7 +577,10 @@ function restoreDailyBackup(dateStr){
   S=state;
   S._lastAutoBackupDay=today;
   save();
-  if(todayBak)localStorage.setItem("f5_daily_"+today,todayBak);
+  // lsSet, not a bare setItem: on a full phone the bare write threw AFTER
+  // save(), so restore_all was never queued and the next server pull silently
+  // undid the restore. lsSet frees older copies (never today's) and never throws.
+  if(todayBak)lsSet("f5_daily_"+today,todayBak);
   queueMutation("restore_all",{state:S});showToast("Backup restored ✓");location.reload();
 }
 

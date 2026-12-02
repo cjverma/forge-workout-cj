@@ -1050,6 +1050,12 @@ section("16a12 · a full phone storage never kills a save (Nov 26, food Add did 
     /function setOutbox\(list\) \{ lsSet\("f5_outbox"/.test(readFileSync("src/sync.js", "utf8")));
   const bare = all.flatMap(([f, s]) => (s.match(/localStorage\.setItem\(\s*"f5(_outbox)?"\s*,/g) || []).map(() => f));
   ok("no bare localStorage.setItem of the state or the outbox outside lsSet: " + (bare.join(", ") || "none"), bare.length === 0);
+  // Dec 2: restoreDailyBackup put today's backup back with a bare setItem after
+  // save(); on a full quota it threw, restore_all was never queued and the next
+  // pull undid the restore.
+  const rdb = (readFileSync("src/main.js", "utf8").match(/function restoreDailyBackup[\s\S]*?\n\}/) || [""])[0];
+  ok("restoring a daily backup puts today's copy back through lsSet, so a full phone cannot stop restore_all being queued",
+    /lsSet\("f5_daily_"\+today,todayBak\)/.test(rdb) && !/localStorage\.setItem/.test(rdb) && /queueMutation\("restore_all"/.test(rdb));
 }
 
 section("16b · proteinTargetG single source of truth");
@@ -2399,6 +2405,11 @@ ok("the longest streak is recomputed in weeks, not accumulated",
       ok(`EX_DB covers the ${brand} machine line`,
         EXDB_NAMES.filter(n => n.toLowerCase().includes(brand)).length >= 15);
     }
+    // Dec 2: the gym's Hoist Seated Dip (RS-1101/RS-2101) had level tables but
+    // no library entry, so a search for "seated dip" found nothing to add.
+    ok("the Hoist Seated Dip is in the library, spine-safe, and its card offers the RS-1101/RS-2101 levels",
+      EXDB_NAMES.includes("Hoist ROC-IT Seated Dip") && !REAL_IS_BANNED("Hoist ROC-IT Seated Dip") &&
+      /\[\/\\bdip\\b\/i,"Seated Dip"\]/.test(readFileSync("src/hoist.js", "utf8")));
     // The gym has inner/outer thigh machines, not a hip abduction machine.
     ok("no hip abduction/adduction machine is offered as a custom exercise",
       !EXDB_NAMES.some(n => /hip (ab|ad)duction machine/i.test(n)) &&
@@ -2697,7 +2708,7 @@ ok("the longest streak is recomputed in weeks, not accumulated",
     ok("restoring preserves today's daily backup",
       /const todayBak=localStorage\.getItem\("f5_daily_"\+today\)/.test(MAIN3) &&
       /S\._lastAutoBackupDay=today;/.test(MAIN3) &&
-      /if\(todayBak\)localStorage\.setItem\("f5_daily_"\+today,todayBak\)/.test(MAIN3));
+      /if\(todayBak\)lsSet\("f5_daily_"\+today,todayBak\)/.test(MAIN3));
     // Snapshots stopped entirely while the outbox was stalled — precisely when
     // a restore is most likely to be reached for.
     ok("a stalled outbox still gets snapshotted, but not on every launch",

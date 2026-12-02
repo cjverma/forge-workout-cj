@@ -205,3 +205,28 @@ export function toggleTheme() {
 window.toggleTheme = toggleTheme;
 window.closeMilestone = closeMilestone;
 window.__showCelebration = showCelebration; // the layout audit opens it
+
+// ── KEYBOARD OPEN ───────────────────────────────────────────────────────────
+// Dec 2 (the user's screenshot): iOS keeps the fixed tab bar sitting on top of
+// the keyboard, so it covered the exercise search box and the results list
+// opened underneath it. While a text field has focus, body.kb-open hides the
+// tab bar, as Apple's own apps do. The short delay on blur stops it flickering
+// when focus moves from one field to the next.
+const _KB_NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|file|color|image|hidden)$/i;
+function isTypingField(el) {
+  return !!el && (el.tagName === "TEXTAREA" || el.isContentEditable ||
+    (el.tagName === "INPUT" && !_KB_NOT_TEXT.test(el.type || "")));
+}
+let _kbTimer = null;
+document.addEventListener("focusin", (e) => {
+  if (!isTypingField(e.target)) return;
+  clearTimeout(_kbTimer);
+  document.body.classList.add("kb-open");
+});
+document.addEventListener("focusout", (e) => {
+  if (!isTypingField(e.target)) return;
+  clearTimeout(_kbTimer);
+  _kbTimer = setTimeout(() => {
+    if (!isTypingField(document.activeElement)) document.body.classList.remove("kb-open");
+  }, 150);
+});
