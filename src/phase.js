@@ -76,17 +76,31 @@ export const PHASES=[
   // Oct 28 (user): "change start date of plan to 27th instead of 26th". The
   // phase ends and 95 by Feb 28 stay, so phase 1 is 17 days (Oct 27 - Nov 12,
   // ~2,265 kcal/day); phases 2-7 are unchanged at 18 days and 2,139.
+  // Dec 6 (user): "today it should be around 120.9 kg. Recalculate plans from
+  // this weight, recalculate deficit needed and keep end goal and goal date
+  // same". Phase 3 as first planned (120 -> 115 by Dec 18) is HISTORY, cut at
+  // Dec 5 (p5h_3, history:true, not a phase of its own: no celebration, not
+  // counted as one of the seven). targetKg 118.611 keeps those five days at
+  // their real 2,139/day (same trick as goal_v1). From Dec 6 the line restarts
+  // at 120.9 and lands on 95 on Feb 28: 25.9 kg in 85 days, ~2,346 kcal/day
+  // on average. The 5 kg targets stay round (115/110/105/100/95), so each
+  // phase gets days in proportion to its kilos: 19/16/16/17/17, giving
+  // 2,265-2,406 a day; the two 17-day phases are the last two, when a lower
+  // body weight burns less at rest. Food is unchanged (1,400 Mon-Sat, 1,200
+  // Sunday): the extra deficit comes from the Watch active targets.
   ...[
-    ["2026-10-27","2026-11-12",130,125],
-    ["2026-11-13","2026-11-30",125,120],
-    ["2026-12-01","2026-12-18",120,115],
-    ["2026-12-19","2027-01-05",115,110],
-    ["2027-01-06","2027-01-23",110,105],
-    ["2027-01-24","2027-02-10",105,100],
-    ["2027-02-11","2027-02-28",100,95],
-  ].map(([start,plannedEnd,startKg,targetKg],i)=>({id:"p5_"+(i+1),
-    name:`Phase ${i+1} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`,
-    version:7,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:1500,eatKcalRest:1200,restingKcal:2700})),
+    [1,"2026-10-27","2026-11-12",130,125,7],
+    [2,"2026-11-13","2026-11-30",125,120,7],
+    ["h_3","2026-12-01","2026-12-05",120,118.611,7],
+    [3,"2026-12-06","2026-12-24",120.9,115,8],
+    [4,"2026-12-25","2027-01-09",115,110,8],
+    [5,"2027-01-10","2027-01-25",110,105,8],
+    [6,"2027-01-26","2027-02-11",105,100,8],
+    [7,"2027-02-12","2027-02-28",100,95,8],
+  ].map(([n,start,plannedEnd,startKg,targetKg,version])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
+    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:"Phase 3 of 7: 115 kg by Dec 18 (first plan)",
+    ...(typeof n==="number"?{}:{history:true}),
+    version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:1500,eatKcalRest:1200,restingKcal:2700})),
 ];
 // The 5 kg plan's first day (Oct 27, user Oct 28: "plan didn't start from
 // Oct 26, so missing that shouldn't matter"). In the week it starts, days
@@ -164,10 +178,17 @@ export function phaseCorridor(p,dateIso){const e=phaseCurveKg(p,dateIso);return{
 // Same date as SUN_MIX_FROM in constants.js (kept here so the engine stays
 // self-contained; test.js checks the two match).
 const SUN_REST_TARGETS_FROM="2026-11-29";
+// Dec 6 2026 (the user, with the re-plan from 120.9 kg): "consider Sunday a
+// workout day as well". From this date Sunday gets the training-day targets
+// (food 1,400, the same Watch active target as Mon-Sat), so the week's active
+// work is spread over seven days instead of six. Earlier Sundays keep 1,200.
+export const SUN_WORKOUT_TARGETS_FROM="2026-12-06";
 export function isRestDay(dateIso){
-  if(dateIso>=SUN_REST_TARGETS_FROM&&new Date(dateIso+"T12:00:00Z").getUTCDay()===0)return true;
+  if(dateIso>=SUN_REST_TARGETS_FROM&&dateIso<SUN_WORKOUT_TARGETS_FROM&&new Date(dateIso+"T12:00:00Z").getUTCDay()===0)return true;
   return isGymRestDay(dateIso);
 }
+// Rest days a week for TARGETS: one (Sunday) until SUN_WORKOUT_TARGETS_FROM, then none.
+export function restDaysPerWeek(dateIso){return dateIso&&dateIso>=SUN_WORKOUT_TARGETS_FROM?0:1;}
 // The day's food target: a phase may eat less on the rest day (eatKcalRest).
 // Nov 18 2026 (the user): "decrease overall calories to 1,400 a day eaten,
 // keep active calories as is". From EAT_CUT_FROM the 5 kg phases eat 1,400 on
@@ -177,12 +198,12 @@ export function isRestDay(dateIso){
 export const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 export function eatKcalFor(p,dateIso){
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
-  if(p&&/^p5_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
+  if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
 }
-// The week's average food target (one rest day a week), which is what the
-// fixed daily deficit is solved against.
-export function eatKcalAvg(p){return p.eatKcalRest!=null?(6*p.eatKcal+p.eatKcalRest)/7:p.eatKcal;}
+// The week's average food target, which is what the fixed daily deficit is
+// solved against: one rest day a week, none from SUN_WORKOUT_TARGETS_FROM.
+export function eatKcalAvg(p,dateIso){const r=restDaysPerWeek(dateIso);return p.eatKcalRest!=null?((7-r)*p.eatKcal+r*p.eatKcalRest)/7:p.eatKcal;}
 // BMR for a specific phase+date. A COMPLETED phase (e.g. phase_1) keeps its
 // authored restingKcal untouched rather than recomputing live — calcBMR()
 // depends on calcAge(), which reads real "now", so live-recomputing a
@@ -232,8 +253,11 @@ export function phaseActiveTargets(p,dateIso){
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
   const resting=restingForPhase(p,dateIso);
-  const blended=Math.max(0,(req-resting+eatKcalAvg(p))/activeMult(dateIso));
-  const workout=Math.round(blended*49/45);
+  const blended=Math.max(0,(req-resting+eatKcalAvg(p,dateIso))/activeMult(dateIso));
+  // A rest day is 3/7 of a training day: 7 x blended = (7-r) x w + r x 3w/7,
+  // so w = 49 x blended / (49 - 4r); r=1 is the old 49/45, r=0 is blended.
+  const r=restDaysPerWeek(dateIso);
+  const workout=Math.round(blended*49/(49-4*r));
   const rest=Math.round(3*workout/7);
   return{workout,rest};
 }

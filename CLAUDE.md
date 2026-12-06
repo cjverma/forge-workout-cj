@@ -338,7 +338,24 @@ weekly email), so Mon Oct 26 is never a missed day:
 | 7 | Feb 28 | -> 95 |
 
 Each phase starts at the previous target the day after it ends: the line is
-continuous and lands on 95 exactly on Feb 28 (tested). **Food: 1,400
+continuous and lands on 95 exactly on Feb 28 (tested).
+
+**Re-planned Dec 6 2026 from 120.9 kg** (the user: "recalculate plans from
+this weight, recalculate deficit needed and keep end goal and goal date
+same"; the old line said 118.5). Phase 3 as first planned is HISTORY
+(`p5h_3`, `history:true`, Dec 1-5, targetKg 118.611 so those days keep
+2,139/day; not one of the seven, no celebration). From Dec 6: 120.9 -> 95 in
+85 days, ~2,346 kcal/day on average. Targets stay round, days follow the
+kilos: phase 3 Dec 6-24 (19 days, 2,391), 4 Dec 25-Jan 9 (16, 2,406), 5 Jan
+10-25 (16, 2,406), 6 Jan 26-Feb 11 (17, 2,265), 7 Feb 12-28 (17, 2,265).
+Food is unchanged, so the Watch active targets carry it. **Sunday is a
+training day for targets from Dec 6** (the user: "consider Sunday a workout
+day as well"; `SUN_WORKOUT_TARGETS_FROM`, `restDaysPerWeek`): food 1,400 and
+the same Watch active as Mon-Sat, so the week's active work is spread over
+seven days: ~1,701-1,723 every day in phases 3-5, ~1,521 in 6-7 (it would
+have been ~1,790 Mon-Sat and ~770 Sunday with a rest Sunday). Sundays before
+Dec 6 keep 1,200 / ~597. The workouts habit still needs only 5 a week. The
+table above is the ORIGINAL plan. **Food: 1,400
 Mon-Sat from Nov 18 2026** (the user: "decrease overall calories to 1,400 a day
 eaten, keep active calories as is"; `EAT_CUT_FROM`/`EAT_CUT_KCAL` in
 `eatKcalFor`; `eatKcalAvg` keeps 1,500 so the Watch active targets do NOT
@@ -612,7 +629,9 @@ day: `isRestDay` in `src/phase.js` (`SUN_REST_TARGETS_FROM`, the same date,
 tested) keeps food 1,200 and the lower active target, and the workouts habit
 never charges it; the streak and the 7 PM nudge see it as a gym day
 (`isGymRestDay`). The user chose this over the recovery rule (Sat chest and
-shoulders, Mon legs and shoulders sit either side).
+shoulders, Mon legs and shoulders sit either side). **From Dec 6 2026 Sunday has training-day
+targets too** (`SUN_WORKOUT_TARGETS_FROM`, see the Dec 6 re-plan above): food
+1,400 and the Mon-Sat Watch active target.
 
 ### Staged introduction (`from:"ISO"`)
 A new movement carries `from:"2026-08-17"` and **does not exist** before that
