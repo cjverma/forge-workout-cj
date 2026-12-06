@@ -947,7 +947,7 @@ function phaseCardHtml(){
   {
     const thisMon=mondayOfIso(t);
     const lastMon=addDaysIso(thisMon,-7);
-    const showWeekMon=isRestDay(t)?thisMon:lastMon; // on Sunday summarise the week ending today
+    const showWeekMon=new Date(t+"T12:00:00Z").getUTCDay()===0?thisMon:lastMon; // on Sunday summarise the week ending today
     if(FEATURES.goalWeekSummary&&showWeekMon>=p.start){
       const wEnd=addDaysIso(showWeekMon,6);
       const wc=weekCompliance(p,showWeekMon,wEnd>t?t:wEnd);

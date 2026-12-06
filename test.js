@@ -239,7 +239,8 @@ ok("phaseFor boundaries: phase_1 · gap · phase_2 · goal_v1 Oct 16-19 · goal 
   E.phaseFor("2026-10-16")?.id === "goal_v1" && E.phaseFor("2026-10-19")?.id === "goal_v1" &&
   E.phaseFor("2026-10-20")?.id === "goal" && E.phaseFor("2026-10-26")?.id === "goal" &&
   E.phaseFor("2026-10-27")?.id === "p5_1" && E.phaseFor("2026-11-12")?.id === "p5_1" && E.phaseFor("2026-11-13")?.id === "p5_2" &&
-  E.phaseFor("2027-02-10")?.id === "p5_6" && E.phaseFor("2027-02-11")?.id === "p5_7" && E.phaseFor("2027-02-28")?.id === "p5_7" &&
+  E.phaseFor("2026-12-05")?.id === "p5h_3" && E.phaseFor("2026-12-06")?.id === "p5_3" &&
+  E.phaseFor("2027-02-11")?.id === "p5_6" && E.phaseFor("2027-02-12")?.id === "p5_7" && E.phaseFor("2027-02-28")?.id === "p5_7" &&
   E.phaseFor("2027-03-01") === null && !E.PHASES.some((p) => p.id === "phase_3"));
 ok("goal_v1 history keeps its real ~1,883/day deficit over Oct 16-19",
   Math.abs(E.phaseRequiredDeficit(E.PHASES.find((p) => p.id === "goal_v1")) - 1883) <= 20);
@@ -250,17 +251,24 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
   ok("the Oct 20 line is history: cut at Oct 26 keeping its real ~2,173 kcal/day",
     G.start === "2026-10-20" && G.plannedEnd === "2026-10-26" && Math.abs(E.phaseRequiredDeficit(G) - 2173) <= 10);
   const P5 = E.PHASES.filter((p) => /^p5_/.test(p.id));
-  ok("seven 5 kg phases from 130 kg on Oct 27, each starting where the last ended, no gaps, eat 1,500, no '·' in names",
+  // Dec 6 (user): re-planned from 120.9 kg that day, same goal and date. The
+  // first phase 3 (Dec 1-5) is history (p5h_3), so the seven phases have one
+  // gap: Dec 1-5 sit between phase 2 and the new phase 3.
+  const H3 = E.PHASES.find((p) => p.id === "p5h_3");
+  ok("seven 5 kg phases from 130 kg on Oct 27, phase 3 restarting at 120.9 on Dec 6 (Dec 1-5 history), no '·' in names",
     P5.length === 7 && P5[0].start === "2026-10-27" && P5[0].startKg === 130 && P5[0].name === "Phase 1 of 7: 125 kg by Nov 12" &&
-    P5.every((p, i) => p.startKg - p.targetKg === 5 && p.eatKcal === 1500 && p.eatKcalRest === 1200 && p.restingKcal === 2700 && !/·/.test(p.name) &&
-      (i === 0 || (p.startKg === P5[i - 1].targetKg && E.daysBetween(P5[i - 1].plannedEnd, p.start) === 1))));
+    P5[2].start === "2026-12-06" && P5[2].startKg === 120.9 && P5[2].name === "Phase 3 of 7: 115 kg by Dec 24" &&
+    H3 && H3.history && H3.start === "2026-12-01" && H3.plannedEnd === "2026-12-05" && Math.abs(E.phaseRequiredDeficit(H3) - 2139) <= 1 &&
+    P5.every((p, i) => p.targetKg === 125 - 5 * i && p.eatKcal === 1500 && p.eatKcalRest === 1200 && p.restingKcal === 2700 && !/·/.test(p.name) &&
+      (i === 0 || i === 2 || (p.startKg === P5[i - 1].targetKg && E.daysBetween(P5[i - 1].plannedEnd, p.start) === 1))) &&
+    E.daysBetween(P5[1].plannedEnd, H3.start) === 1 && E.daysBetween(H3.plannedEnd, P5[2].start) === 1);
   // Oct 27: "up the ante, 2000 kcal deficit". 19-day phases land early; the
   // hard goals stay the deadlines.
   // Oct 27: "95 by February end is still required". Seven 18-day phases from
   // Oct 26 land exactly on 95 kg on Feb 28; that is the one hard goal.
   ok("the last phase lands exactly on the hard goal: 95 kg on Feb 28 2027",
     P5[6].plannedEnd === "2027-02-28" && Math.abs(E.phaseCurveKg(P5[6], "2027-02-28") - 95) < 0.05 &&
-    E.PHASES.length && P5[5].plannedEnd === "2027-02-10");
+    E.PHASES.length && P5[5].plannedEnd === "2027-02-11");
   // Oct 27 (user): 1,200 on Sunday, 1,500 Mon-Sat, resting fixed at 2,700.
   // Average eaten 1,457 -> blended 1,195 -> Watch ~1,300 Mon-Sat, ~560 Sunday.
   ok("Sunday eats 1,200 and Mon-Sat 1,500; planning resting is a fixed 2,700, whatever the Watch logs",
@@ -303,9 +311,18 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
     ok("the rest day needs no workout to count",
       D.dayDeficitCheck("2026-11-01", false).complete === true);
   }
-  ok("phases 2-7 need ~2,139 kcal/day (5 kg in 18 days); phase 1 starts Oct 27, so 17 days at ~2,265",
-    P5.slice(1).every((p) => Math.abs(E.phaseRequiredDeficit(p) - 2139) <= 1 && E.daysBetween(p.start, p.plannedEnd) === 17) &&
+  ok("phase 1 is 17 days at ~2,265, phase 2 18 days at ~2,139",
+    Math.abs(E.phaseRequiredDeficit(P5[1]) - 2139) <= 1 && E.daysBetween(P5[1].start, P5[1].plannedEnd) === 17 &&
     Math.abs(E.phaseRequiredDeficit(P5[0]) - 2265) <= 1 && E.daysBetween(P5[0].start, P5[0].plannedEnd) === 16);
+  // Dec 6: 120.9 -> 95 in the 85 days Dec 6 - Feb 28 = ~2,346/day on average;
+  // round 5 kg targets get days in proportion to their kilos (19/16/16/17/17).
+  {
+    const R = P5.slice(2), days = R.map((p) => E.daysBetween(p.start, p.plannedEnd) + 1), req = R.map((p) => E.phaseRequiredDeficit(p));
+    const avg = Math.round(R.reduce((a, p, i) => a + req[i] * days[i], 0) / 85);
+    ok("from Dec 6 the plan needs ~2,346 kcal/day on average to reach 95 by Feb 28 (phases 2,265-2,406, 19/16/16/17/17 days)",
+      days.join() === "19,16,16,17,17" && days.reduce((a, b) => a + b, 0) === 85 && Math.abs(avg - 2346) <= 3 &&
+      req.every((r) => r >= 2260 && r <= 2410), JSON.stringify({ days, req, avg }));
+  }
 }
 
 // Pauses: extend:true shifts effectiveEnd, extend:false does not
@@ -1081,8 +1098,9 @@ ok("no leftover hardcoded 130/143/160/190 protein numbers at the old sites",
 // state server-side) — it's a documented, hand-synced mirror, matching how
 // GOALS.targetKg/goalDate already work in this file. Just check it was
 // actually re-synced, not left stale.
-ok("server diet-review cron mirror re-synced (95 by 2027-02-28 in 18-day 5 kg phases, five habits, protein snapshot)",
-  /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-02-28"/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) && /18 days each/.test(CRON_SRC) && /five habits/.test(CRON_SRC) &&
+ok("server diet-review cron mirror re-synced (95 by 2027-02-28, re-planned Dec 6 from 120.9 kg at ~2,346/day, Sunday a training day, five habits, protein snapshot)",
+  /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-02-28"/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) &&
+  /Re-planned Dec 6 2026 from 120\.9 kg/.test(CRON_SRC) && /~2,346 kcal\/day/.test(CRON_SRC) && /Sunday is a training day/.test(CRON_SRC) && /five habits/.test(CRON_SRC) &&
   /proteinTargetG: 144,/.test(CRON_SRC));
 
 // Found live while verifying the phase_2/phase_3 changes: phaseCardHtml()
@@ -2797,8 +2815,16 @@ ok("the longest streak is recomputed in weeks, not accumulated",
       sun.exercises.map((e) => e.name).join(", "));
     ok("past Sundays keep what they had (Nov 22 is still the physio rest day)", !old.exercises.some((e) => e.cat === "gym") && K.isGymRestDay("2026-11-22") && !K.isGymRestDay("2026-11-29"));
     const PHm = await import("./src/phase.js");
-    ok("Sunday keeps rest-day targets after the switch (Nov 29 and Dec 6 are rest days for food/active); Monday is not",
-      PHm.isRestDay("2026-11-29") && PHm.isRestDay("2026-12-06") && !PHm.isRestDay("2026-11-30"));
+    ok("Sunday kept rest-day targets from the switch (Nov 29) until Dec 6; Monday never",
+      PHm.isRestDay("2026-11-29") && !PHm.isRestDay("2026-11-30") && !PHm.isRestDay("2026-12-06") && !PHm.isRestDay("2026-12-13"));
+    // Dec 6 (user): "consider Sunday a workout day as well". The week's active
+    // work spreads over seven days, so Mon-Sat drops and Sunday matches it.
+    const p3 = PHm.PHASES.find((x) => x.id === "p5_3"), p2 = PHm.PHASES.find((x) => x.id === "p5_2");
+    ok("from Dec 6 Sunday has training-day targets: food 1,400 and the same Watch active as Mon-Sat (~1,701 in phase 3); Nov 29 keeps 1,200 / 597",
+      PHm.eatKcalFor(p3, "2026-12-06") === 1400 && PHm.phaseActiveTarget(p3, "2026-12-06") === PHm.phaseActiveTarget(p3, "2026-12-07") &&
+      Math.abs(PHm.phaseActiveTarget(p3, "2026-12-07") - 1701) <= 2 &&
+      PHm.eatKcalFor(p2, "2026-11-29") === 1200 && Math.abs(PHm.phaseActiveTarget(p2, "2026-11-29") - 597) <= 2,
+      JSON.stringify({ sun: PHm.phaseActiveTarget(p3, "2026-12-06"), mon: PHm.phaseActiveTarget(p3, "2026-12-07") }));
   }
 
   // Physio-only Wednesday (from Aug 10) is recovery, so it must still count as
