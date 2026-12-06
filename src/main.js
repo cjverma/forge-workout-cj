@@ -537,6 +537,14 @@ if(!S._flareOn1){
   S._flareOn1=true;
   lsSet("f5",JSON.stringify(S));
 }
+// Flare mode OFF (Dec 6, the user: "flare mode should be off"). Only a flare
+// switched on before Dec 7 is cleared, so turning it on again later (a new
+// date) is never undone by this, on any device.
+if(!S._flareOff1){
+  if(S.flareSince&&S.flareSince<"2026-12-07"){S.flareSince=null;queueSettings();}
+  S._flareOff1=true;
+  lsSet("f5",JSON.stringify(S));
+}
 // Remove May 25 outlier — 3-point trend (Jun 2, 7, 8) is more accurate without it.
 if(!S._wtBackfill2){
   delete S.nutrition.weights["2026-05-25"];

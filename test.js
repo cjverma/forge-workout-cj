@@ -943,6 +943,12 @@ section("16a3 · flare mode (Nov 8)");
   const tmF = fd("Monday").find((e) => /Incline Treadmill/.test(e.name));
   ok("flare mode turns the incline walk into 25 min at 0-3%, hands off the rails (Nov 7)",
     tmF && tmF.reps === "25 min" && tmF.hint === "Incline 0-3%" && /rails/.test(tmF.cue) && w.Monday.exercises.find((e) => /Incline Treadmill/.test(e.name)).reps === "40 min");
+  {
+    const MS = readFileSync("src/main.js", "utf8");
+    const off = MS.indexOf("if(!S._flareOff1)"), once = MS.indexOf("persistOnceFlags();\n", MS.indexOf("function persistOnceFlags") + 40);
+    ok("flare mode is switched off once (Dec 6, the user), only a flare started before Dec 7, synced, above persistOnceFlags",
+      off > 0 && off < once && /if\(S\.flareSince&&S\.flareSince<"2026-12-07"\)\{S\.flareSince=null;queueSettings\(\);\}/.test(MS));
+  }
   ok("flareActive is on from the day it was switched on, off without it", C.flareActive({ flareSince: "2026-11-08" }, "2026-11-09") && !C.flareActive({ flareSince: "2026-11-08" }, "2026-11-07") && !C.flareActive({}, "2026-11-09"));
   const PP = REAL_PLAN.buildPlanPayload({ flareSince: "2026-11-08", sessions: {}, prs: {}, nutrition: { weights: {} } }, { now: new Date("2026-11-08T20:00:00") });
   ok("the weekly plan payload carries the flare and plans from the lighter week (no leg press in currentPlan)",
@@ -1879,6 +1885,15 @@ ok("the longest streak is recomputed in weeks, not accumulated",
     ok("the plan prompt derives the schedule from the payload",
       /profile\.program/.test(P) && /trainingDays/.test(P) && /restDays/.test(P) &&
       !/Mon–Sat|Mon-Sat/.test(P));
+    // Dec 6 (the user): next week's AI plan knows Sunday is a 70% light day.
+    {
+      const PL = await import("./src/plan.js");
+      const pay = PL.buildPlanPayload({ sessions: {}, nutrition: { weights: {}, days: {} }, prs: {} }, { now: new Date("2026-12-09T12:00:00"), canonicalId: (x) => x });
+      const old = PL.buildPlanPayload({ sessions: {}, nutrition: { weights: {}, days: {} }, prs: {} }, { now: new Date("2026-11-18T12:00:00"), canonicalId: (x) => x });
+      ok("the weekly plan payload marks Sunday as a 70% light day from Dec 6, and the prompt says to plan it at 70% of the week's average and never progress it",
+        pay.profile.sundayLight && pay.profile.sundayLight.load === 0.7 && old.profile.sundayLight === null &&
+        /SUNDAY LIGHT DAY: if profile\.sundayLight is set/.test(P) && /AVERAGE working weight/.test(P) && /never on Sunday's light sets/.test(P));
+    }
     ok("the plan prompt forbids scheduling work on a rest day",
       /NEVER put any exercise on a rest day/.test(P) && /rest":true/.test(P));
 

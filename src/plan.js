@@ -2,7 +2,7 @@
 // auto-plan) and the server cron (api/cron-weekly-plan.js) so the plan is
 // produced even when the app is never opened. Pure functions of the state S:
 // no ctx, no DOM, no localStorage, so they run in Node as well.
-import { programFor, programKeyFor, PROG_NAME, prSlug, PR_ALIAS, kg1, weekKeyOf, GYM, DAYS , flareDay } from "./constants.js";
+import { programFor, programKeyFor, PROG_NAME, prSlug, PR_ALIAS, kg1, weekKeyOf, GYM, DAYS , flareDay, isSunLight, SUN_LIGHT_LOAD } from "./constants.js";
 import { USER, isoDate } from "./phase.js";
 
 // Private names: every src file is inlined into ONE script, so these must not
@@ -210,6 +210,9 @@ export function buildPlanPayload(S, { now = new Date(), canonicalId } = {}) {
     sessionHistory: buildSessionHistory(S, now, 4),
     profile: {
       flare: flare ? { since: S.flareSince } : null,
+      // Dec 6 (the user): Sunday is a light day, 70% of the AVERAGE working
+      // weight each exercise gets Mon-Sat that week, on the same machine.
+      sundayLight: isSunLight(planYmd(new Date(planMon.getFullYear(), planMon.getMonth(), planMon.getDate() + 6))) ? { load: SUN_LIGHT_LOAD } : null,
       equipment: GYM, program: buildProgramMeta(planMon), currentPlan: snap,
       prs: buildPRRecords(S, planMon, todayIso, canonicalId), approvedExercises: buildApprovedExercises(planMon),
       weightLog: Object.keys(ws).sort().slice(-8).map(d => ({ date: d, kg: ws[d] })),

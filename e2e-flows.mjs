@@ -264,6 +264,55 @@ async function calfNotes(state) {
   await h.ctx.close();
 }
 
+// Dec 6 (the user): "weight on Sunday should be 70% of that week's weights
+// for same machine".
+async function sundayLightFlow(state) {
+  const h = await boot({ state }); const p = h.page;
+  await flow("Sunday light day: 70% of this week's weight, on the card's machine", async () => {
+    await p.clock.setFixedTime(new Date("2026-12-06T15:00:00-05:00"));
+    await p.evaluate(() => {
+      const S = JSON.parse(localStorage.f5), wkKey = weekKeyOf(new Date());
+      const sets = (w, n, x = {}) => Array.from({ length: n }, () => ({ weight: String(w), reps: "10", done: true, ...x }));
+      S.sessions = S.sessions || {};
+      S.flareSince = null; S._flareOn1 = true; // flare off (it drops the leg press); flare is checked below
+      S.sessions["Monday_" + wkKey] = { m7_lp: { done: true, unit: "kg", sets: sets(100, 3) } };
+      S.sessions["Thursday_" + wkKey] = { th7_lp: { done: true, unit: "kg", sets: sets(120, 3) } };
+      S.sessions["Wednesday_" + wkKey] = { w7_cp: { done: true, unit: "kg", sets: sets(60, 3) } };
+      S.sessions["Saturday_" + wkKey] = { sa7_cp: { done: true, unit: "lbs", sets: sets(150, 3, { level: 8, hoist: "RS-1301" }) } };
+      localStorage.f5 = JSON.stringify(S);
+    });
+    await p.reload({ waitUntil: "networkidle" }); await wait(p, 800);
+    await p.evaluate(() => selectDay("Sunday")); await wait(p, 400);
+    const hint = (id) => p.evaluate((i) => document.querySelector("#ex-" + i + " .ex-hint")?.textContent.trim(), id);
+    const lp = await hint("su8_lp"), cpHoist = await hint("su8_cp");
+    const lightTxt = await p.evaluate(() => document.getElementById("ol-su8_lp")?.textContent.trim());
+    await p.evaluate(() => setMachine("Sunday_" + wk(), "su8_cp", "")); await wait(p, 400);
+    const cpReg = await hint("su8_cp");
+    note("Sunday leg press is 70% of this week's AVERAGE (Mon 100, Thu 120 -> 110 -> 77 kg); chest press follows the card's machine (Hoist level from Saturday, 42 kg from Wednesday's regular 60 kg); the card says it is a light day",
+      /^77 kg × /.test(lp) && /^Level \d+ × /.test(cpHoist) && /^42 kg × /.test(cpReg) && /Light day: 70%/.test(lightTxt || ""),
+      JSON.stringify({ lp, cpHoist, cpReg, lightTxt }));
+    // Flare on: this week's weights already carry the flare cut, so Sunday is
+    // 70% of them (42 kg), not 70% x 75% (31 kg).
+    await p.evaluate(() => { const S = JSON.parse(localStorage.f5); S.flareSince = "2026-11-08"; localStorage.f5 = JSON.stringify(S); });
+    await p.reload({ waitUntil: "networkidle" }); await wait(p, 800);
+    await p.evaluate(() => selectDay("Sunday")); await wait(p, 400);
+    const cpFlare = await hint("su8_cp");
+    note("in flare mode a light Sunday is still 70% of this week's weights (42 kg), never 70% x 75%",
+      /^42 kg × /.test(cpFlare || ""), JSON.stringify({ cpFlare }));
+    await p.evaluate(() => { const S = JSON.parse(localStorage.f5); S.flareSince = null; localStorage.f5 = JSON.stringify(S); });
+    // Sunday's light sets must not become "last time" for Monday.
+    await p.evaluate(() => { const S = JSON.parse(localStorage.f5); S.sessions["Sunday_" + wk()] = { su8_lp: { done: true, unit: "kg", sets: Array.from({ length: 3 }, () => ({ weight: "77", reps: "10", done: true })) } }; localStorage.f5 = JSON.stringify(S); });
+    await p.clock.setFixedTime(new Date("2026-12-07T15:00:00-05:00"));
+    await p.reload({ waitUntil: "networkidle" }); await wait(p, 800);
+    await p.evaluate(() => selectDay("Monday")); await wait(p, 400);
+    const mon = await p.evaluate(() => document.querySelector("#ex-m7_lp .ex-hint")?.textContent.trim());
+    note("next Monday's leg press targets Thursday's 120 kg, not Sunday's light 77 kg",
+      /^120 kg × /.test(mon || ""), JSON.stringify({ mon }));
+  });
+  noErrors(h, "sunday light day");
+  await h.ctx.close();
+}
+
 async function exercisesFlow(state) {
   const h = await boot({ state }); const p = h.page;
   const key = await p.evaluate(() => "Wednesday_" + wk());
@@ -652,6 +701,7 @@ try {
   await workoutSets(state);
   await calfNotes(state);
   await exercisesFlow(state);
+  await sundayLightFlow(state);
   await planFlow(state);
   await foodFlow(state);
   await weightFlow(state);

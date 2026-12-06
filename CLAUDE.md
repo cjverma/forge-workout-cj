@@ -633,6 +633,22 @@ shoulders, Mon legs and shoulders sit either side). **From Dec 6 2026 Sunday has
 targets too** (`SUN_WORKOUT_TARGETS_FROM`, see the Dec 6 re-plan above): food
 1,400 and the Mon-Sat Watch active target.
 
+**Sunday is a 70% light day from Dec 6 2026** (the user: "weight on Sunday
+should be 70% of that week's weights for same machine"; on 190 one day and 160
+another: "average of the week"). `isSunLight(date)` / `SUN_LIGHT_LOAD` in
+`src/constants.js`. A Sunday gym card's target is 70% of the AVERAGE of that
+week's per-day working weights on the exercise (`weekSessionsEx` +
+`weekAvgWork` in `src/workout.js`), only days on the card's machine (the
+Hoist model, or regular) when the week has any, else every day; with nothing
+that week, 70% of last time. Flare does NOT stack on the week-based target
+(those weights already carry it), only on the last-time fallback. The card
+says "Light day: 70% of this week's weight" instead of Beat/Below last time.
+**A light Sunday is never "last time" for a normal day**: `lastSessionEx`
+skips it (unless nothing else exists) and orders sessions by week THEN day
+(two sessions in one week used to tie, first read won). The weekly AI plan
+gets `profile.sundayLight` and a SUNDAY LIGHT DAY rule (plan Sunday at 70% of
+the week's average, never progress it, never progress from it).
+
 ### Staged introduction (`from:"ISO"`)
 A new movement carries `from:"2026-08-17"` and **does not exist** before that
 date. `_stage()` in `programFor` filters it out, the same way `_sp()` strips
