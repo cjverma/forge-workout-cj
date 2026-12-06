@@ -418,6 +418,9 @@ increases. A banner shows the stop rules and a morning check ("Worse": no gym
 today, walk/stretches/physio; kept on the device for the day). The weekly plan
 gets `profile.flare` and the lighter `currentPlan`; the day review gets
 `flareMode`. Past days keep what was planned. It stays on until switched off.
+**Switched OFF Dec 6 2026** (the user: "flare mode should be off"): the
+one-time `S._flareOff1` repair in `src/main.js` clears any `flareSince` before
+Dec 7 and syncs it; switching it on again later is never undone.
 
 **Protein is 144 g a day, every day** (Oct 28): 1.8 g x the user's EVENTUAL
 80 kg goal (`PROTEIN_GOAL_KG` in `src/phase.js`; "my goal weight eventually
