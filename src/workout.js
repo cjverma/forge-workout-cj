@@ -5,7 +5,7 @@ import { esc, fmtDate, showToast, showToastBig, showMilestone, showCelebration, 
 import { save } from "./state.js";
 import { API_CFG, queueSession, queueSessionMeta, queueMutation, queueMilestones } from "./sync.js";
 import { workingWeight, targetRepsOf, maxRepsOf } from "./plan.js";
-import { flareActive, flareDay, FLARE_LOAD } from "./constants.js";
+import { flareActive, flareDay, FLARE_LOAD, isSunLight, SUN_LIGHT_LOAD, SUN_LIGHT_FROM } from "./constants.js";
 import { weekKeyOf, EX_DB, PROG, programFor, PROG_V1, PROG_V2, PROG_V3, PROG_V4, PROG_V5, PROG_V6, PROG_V7, DAYS, GYM } from "./constants.js";
 
 function fetchT(url, opts, ms = 15000) {
@@ -157,6 +157,8 @@ function hintDisp(hint,unit){
 // The most recent earlier session of this exercise. Weights come back in KG
 // (kgSets / weight) plus the unit they were typed in, so callers can show them
 // in whatever unit the box is in now: "Last: 90kg" was 90 lbs shown as kg.
+// Week ordinal (YYYY*100+WW) of the first light Sunday.
+const _LIGHT_WK=(()=>{const m=String(weekKeyOf(new Date(SUN_LIGHT_FROM+"T12:00:00"))).match(/(\d{4})W(\d+)/);return m?+m[1]*100+(+m[2]):0;})();
 function lastSessionEx(exId){
   const S=ctx.getS();
   const curKey=ctx.sk(ctx.cDay);
@@ -166,6 +168,9 @@ function lastSessionEx(exId){
   // program (m6_ in the deload, m4_ in Southpaw), and "last time I did this"
   // must follow the exercise across that boundary.
   const cid=canonicalId(exId);
+  // On a light Sunday itself, the comparison may use other light Sundays.
+  const lightOnSunday=isSunLight(dayIso());
+  let bestLight=null;
   for(const[key,data] of Object.entries(sessions)){
     if(key===curKey||!data||typeof data!=="object")continue;
     const hit=Object.keys(data).find(id=>!id.startsWith("_")&&(id===exId||canonicalId(id)===cid));
@@ -175,9 +180,16 @@ function lastSessionEx(exId){
     if(!doneSets.length)continue;
     const m=key.match(/_(\d{4})W(\d+)$/);
     if(!m)continue;
-    const ord=+m[1]*100+(+m[2]);
-    if(!best||ord>best.ord){best={ord,sets:doneSets,unit:ed.unit==="lbs"?"lbs":"kg"};}
+    // Week, then day inside it (Mon-Sun): two sessions in one week used to tie
+    // and the first one read won. A light Sunday (70%, Dec 6) is never "last
+    // time" for a normal day: it would pull Monday's target down 30%.
+    const ord=(+m[1]*100+(+m[2]))*10+Math.max(0,DAYS.indexOf(key.slice(0,key.indexOf("_"))));
+    const light=key.startsWith("Sunday_")&&_LIGHT_WK&&(+m[1]*100+(+m[2]))>=_LIGHT_WK;
+    const cand={ord,sets:doneSets,unit:ed.unit==="lbs"?"lbs":"kg"};
+    if(light&&!lightOnSunday){if(!bestLight||ord>bestLight.ord)bestLight=cand;continue;}
+    if(!best||ord>best.ord)best=cand;
   }
+  if(!best)best=bestLight;
   if(!best)return null;
   // raw = the number as typed, so a box in the same unit pre-fills exactly
   // what was lifted instead of a kg round trip.
@@ -188,6 +200,35 @@ function lastSessionEx(exId){
   // The set to beat: best by estimated 1RM, so weight and reps both count.
   const top=kgSets.reduce((b,s)=>!b||epley1RM(s.kg,s.reps)>epley1RM(b.kg,b.reps)?s:b,null);
   return{weight:avgKg,reps,sets:best.sets,unit:best.unit,kgSets,top,hoist:best.sets.find(s=>s.hoist)?.hoist||null};
+}
+// This week's sessions of an exercise (Mon-Sat, not the card's own session)
+// for the Sunday light day, one kgSets list per day, oldest first. Only the
+// days on the card's machine (a Hoist model, or null for regular) when the
+// week has any; otherwise every day it was done.
+function weekSessionsEx(exId,curKey,machine){
+  const S=ctx.getS(),wkKey=curKey.slice(curKey.indexOf("_")+1),cid=canonicalId(exId);
+  const all=[],same=[];
+  for(const[key,data] of Object.entries(S.sessions||{})){
+    if(key===curKey||!key.endsWith("_"+wkKey)||!data||typeof data!=="object")continue;
+    const dayIdx=DAYS.indexOf(key.slice(0,key.indexOf("_")));if(dayIdx<0)continue;
+    const hit=Object.keys(data).find(id=>!id.startsWith("_")&&(id===exId||canonicalId(id)===cid));
+    const ed=hit&&data[hit];if(!ed||!ed.sets)continue;
+    const unit=ed.unit==="lbs"?"lbs":"kg";
+    const toKs=arr=>arr.map(s=>({kg:toKg(s.weight,unit),reps:Number(s.reps),raw:s.weight})).filter(s=>s.kg>0);
+    const done=ed.sets.filter(s=>s.done&&s.weight&&s.reps);
+    const ks=toKs(done);if(ks.length)all.push({dayIdx,kgSets:ks});
+    const ksSame=toKs(done.filter(s=>(s.hoist||null)===(machine||null)));
+    if(ksSame.length)same.push({dayIdx,kgSets:ksSame});
+  }
+  const pick=same.length?same:all;
+  return pick.sort((a,b)=>a.dayIdx-b.dayIdx).map(d=>d.kgSets);
+}
+// Sunday's base (Dec 6, the user: "average of the week"): each day's working
+// weight that week, averaged. Mon 190 and Thu 160 give 175, so Sunday is 122.5.
+function weekAvgWork(daysKgSets,targetReps){
+  const w=daysKgSets.map(ks=>workingWeight(ks,targetReps,null)).filter(x=>x&&x.kg>0);
+  if(!w.length)return null;
+  return{kg:w.reduce((a,x)=>a+x.kg,0)/w.length,reps:w[w.length-1].reps,held:false};
 }
 const inUnit=(kg,unit)=>unit==="lbs"?Math.round(kg/LB_TO_KG*10)/10:Math.round(kg*10)/10;
 // Rounded DOWN to a loadable step: a working target must never round up past
@@ -676,9 +717,18 @@ function card(ex,sess,key,rdOnly=false){
   const _last=(ex.cat==="gym")?lastSessionEx(ex.id):null;
   const _tUnit=getExUnit(key,ex.id);
   const _flare=flareActive(ctx.getS(),dayIso());
-  const _work0=_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare?null:maxRepsOf(ex.reps)):null;
+  // Sunday light day (Dec 6): the base is the AVERAGE of this week's working
+  // weights on the card's machine, else the last time; 70% of it.
+  const _sunLight=ex.cat==="gym"&&isSunLight(dayIso());
+  const _wkDays=_sunLight?weekSessionsEx(ex.id,key,getHoist(key,ex.id)):[];
+  const _work0=_wkDays.length?weekAvgWork(_wkDays,targetRepsOf(ex.reps))
+    :_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare||_sunLight?null:maxRepsOf(ex.reps)):null;
   // Flare mode: 75% of the working weight, never an increase.
-  const _work=_work0&&_flare?{kg:_work0.kg*FLARE_LOAD,reps:_work0.reps,held:false}:_work0;
+  // This week's logged weights already carry any flare reduction, so a light
+  // Sunday built from them is 70% alone; the flare cut stacks only on the
+  // fallback (no session this week, last time's full weight).
+  const _loadMult=(_flare&&!_wkDays.length?FLARE_LOAD:1)*(_sunLight?SUN_LIGHT_LOAD:1);
+  const _work=_work0&&_loadMult<1?{kg:_work0.kg*_loadMult,reps:_work0.reps,held:false}:_work0;
   const target=_work?{w:_work.held?inUnit(_work.kg,_tUnit):inUnitFloor(_work.kg,_tUnit),r:_work.reps}:null;
   // Hoist: the target as the pin level whose real weight is closest at or under it.
   const _hModel=ex.cat==="gym"?getHoist(key,ex.id):null;
@@ -1036,6 +1086,8 @@ function delSet(key,exId,i){
 }
 
 function olBadgeHtml(exId,sess){
+  // Sunday light day: lighter on purpose, so "Below last time" would be noise.
+  if(isSunLight(dayIso()))return`<span class="ol-eq">Light day: 70% of this week's weight</span>`;
   const dir=overloadDir(exId,sess);
   // Said in words (Nov 12, the user read the bare up arrow as "new PR"): it
   // compares this session's best set with LAST session's, nothing more.

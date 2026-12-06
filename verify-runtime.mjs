@@ -495,6 +495,8 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 412, height: 1400 }, timezoneId: "America/Toronto" });
     page.on("pageerror", (e) => jsErrors.push(`overload: ${e.message}`));
+    // A weekday: from Dec 6 2026 a Sunday card says "Light day" instead (70%).
+    await page.clock.setFixedTime(new Date("2026-12-09T15:00:00-05:00"));
     await page.addInitScript(() => { window.FORGE_API_CFG = { baseUrl: "", token: "x" }; });
     await page.goto(URL, { waitUntil: "networkidle" });
     await page.waitForTimeout(800);

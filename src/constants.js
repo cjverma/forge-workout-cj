@@ -851,6 +851,14 @@ export const PROG_V7=Object.fromEntries(Object.entries(V7_FROM).map(([day,src])=
 // unknown name throws at load). The user chose this over the recovery rule
 // (Sat chest/shoulders, Mon legs/shoulders sit either side).
 export const SUN_MIX_FROM="2026-11-29";
+// Dec 6 2026 (the user): "weight on Sunday should be 70% of that week's
+// weights for same machine". From this date a Sunday gym card's target is 70%
+// of the AVERAGE working weight on that exercise earlier the same week
+// (Mon-Sat; the user: "average of the week", so 190 and 160 give 122.5),
+// preferring sets on the same machine as the card (regular or that Hoist
+// model). With nothing logged that week, 70% of the last time it was done.
+export const SUN_LIGHT_FROM="2026-12-06",SUN_LIGHT_LOAD=0.7;
+export function isSunLight(dateIso){return !!dateIso&&dateIso>=SUN_LIGHT_FROM&&new Date(dateIso+"T12:00:00Z").getUTCDay()===0;}
 function _sunSrc(name){
   for(const d of Object.values(PROG_V4))for(const e of d.exercises)if(e.name===name)return e;
   throw new Error("Sunday full body: not a Southpaw exercise "+name);

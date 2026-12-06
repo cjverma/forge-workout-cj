@@ -1879,6 +1879,15 @@ ok("the longest streak is recomputed in weeks, not accumulated",
     ok("the plan prompt derives the schedule from the payload",
       /profile\.program/.test(P) && /trainingDays/.test(P) && /restDays/.test(P) &&
       !/Mon–Sat|Mon-Sat/.test(P));
+    // Dec 6 (the user): next week's AI plan knows Sunday is a 70% light day.
+    {
+      const PL = await import("./src/plan.js");
+      const pay = PL.buildPlanPayload({ sessions: {}, nutrition: { weights: {}, days: {} }, prs: {} }, { now: new Date("2026-12-09T12:00:00"), canonicalId: (x) => x });
+      const old = PL.buildPlanPayload({ sessions: {}, nutrition: { weights: {}, days: {} }, prs: {} }, { now: new Date("2026-11-18T12:00:00"), canonicalId: (x) => x });
+      ok("the weekly plan payload marks Sunday as a 70% light day from Dec 6, and the prompt says to plan it at 70% of the week's average and never progress it",
+        pay.profile.sundayLight && pay.profile.sundayLight.load === 0.7 && old.profile.sundayLight === null &&
+        /SUNDAY LIGHT DAY: if profile\.sundayLight is set/.test(P) && /AVERAGE working weight/.test(P) && /never on Sunday's light sets/.test(P));
+    }
     ok("the plan prompt forbids scheduling work on a rest day",
       /NEVER put any exercise on a rest day/.test(P) && /rest":true/.test(P));
 
