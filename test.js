@@ -944,6 +944,11 @@ section("16a3 · flare mode (Nov 8)");
   ok("flare mode turns the incline walk into 25 min at 0-3%, hands off the rails (Nov 7)",
     tmF && tmF.reps === "25 min" && tmF.hint === "Incline 0-3%" && /rails/.test(tmF.cue) && w.Monday.exercises.find((e) => /Incline Treadmill/.test(e.name)).reps === "40 min");
   {
+    const NS = readFileSync("src/nutrition.js", "utf8"), NA = readFileSync("api/nutrition.js", "utf8");
+    ok("food rows show fibre (logged, pending AI estimate, search, recent) and the estimate keeps a stated fibre number out of carbs (Dec 7)",
+      (NS.match(/, Fibre \$\{(it|p|f)\.fibre\}g/g) || []).length === 4 && /use it exactly\. Fibre is its own field and is never counted in carbs/.test(NA));
+  }
+  {
     const MS = readFileSync("src/main.js", "utf8");
     const off = MS.indexOf("if(!S._flareOff1)"), once = MS.indexOf("persistOnceFlags();\n", MS.indexOf("function persistOnceFlags") + 40);
     ok("flare mode is switched off once (Dec 6, the user), only a flare started before Dec 7, synced, above persistOnceFlags",

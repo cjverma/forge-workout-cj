@@ -245,7 +245,7 @@ export function renderNutrition(){
   const pillCls=onPlan||(planDef==null&&ratio<=1.1)?"tpill-green":netOver>0?"tpill-red":"tpill-amber";
   const pillTxt=planDef==null?(ratio<0.9?"Under target":ratio<=1.1?"On track":"Over target")
     :onPlan?"On track":netOver>0?"Over target":date<isoToday()?"Short of plan":"In progress";
-  const foodListHtml=items.length?items.map(it=>{const t=it.time?new Date(it.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return`<div class="food-item"><div style="flex:1"><div class="food-name">${esc(it.name)}${t?`<span style="font-size:10px;color:var(--dim);font-weight:400;margin-left:6px">${t}</span>`:""}</div><div class="food-macros">P ${it.protein||0}g, C ${it.carbs||0}g, F ${it.fat||0}g</div></div><div style="display:flex;align-items:center;gap:4px"><div class="food-kcal">${it.kcal} kcal</div>${ro?"":`<button class="food-del" onclick="delFood('${date}','${it.id}')">Delete</button>`}</div></div>`;}).join(""):"";
+  const foodListHtml=items.length?items.map(it=>{const t=it.time?new Date(it.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";return`<div class="food-item"><div style="flex:1"><div class="food-name">${esc(it.name)}${t?`<span style="font-size:10px;color:var(--dim);font-weight:400;margin-left:6px">${t}</span>`:""}</div><div class="food-macros">P ${it.protein||0}g, C ${it.carbs||0}g, F ${it.fat||0}g${it.fibre?`, Fibre ${it.fibre}g`:""}</div></div><div style="display:flex;align-items:center;gap:4px"><div class="food-kcal">${it.kcal} kcal</div>${ro?"":`<button class="food-del" onclick="delFood('${date}','${it.id}')">Delete</button>`}</div></div>`;}).join(""):"";
   const wts=S.nutrition.weights||{};
   const allWtKeys=Object.keys(wts).sort();
   const WT_PAGE=5;
@@ -352,7 +352,7 @@ export function renderNutrition(){
       ${_pendingFood?(()=>{
         const arr=Array.isArray(_pendingFood)?_pendingFood:[_pendingFood];
         const tot=arr.reduce((s,p)=>s+p.kcal,0);
-        const rows=arr.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--b1)"><div><div style="font-size:13px;font-weight:600">${esc(p.name)}</div><div style="font-size:11px;color:var(--dim)">${p.kcal} kcal, P ${p.protein}g, C ${p.carbs}g, F ${p.fat}g</div></div>${arr.length>1?`<button class="food-del" onclick="dropPending('${p.id}')">✕</button>`:""}</div>`).join("");
+        const rows=arr.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--b1)"><div><div style="font-size:13px;font-weight:600">${esc(p.name)}</div><div style="font-size:11px;color:var(--dim)">${p.kcal} kcal, P ${p.protein}g, C ${p.carbs}g, F ${p.fat}g${p.fibre?`, Fibre ${p.fibre}g`:""}</div></div>${arr.length>1?`<button class="food-del" onclick="dropPending('${p.id}')">✕</button>`:""}</div>`).join("");
         return`<div class="pending-food">${rows}<div class="pending-macros" style="margin-top:8px">Total: ${tot} kcal</div><div class="pending-btns"><button class="pf-add" onclick="confirmFood('${date}')">✓ Add ${arr.length>1?"all "+arr.length:""}</button><button class="pf-redo" onclick="redoFood()">Re-enter</button></div></div>`;
       })():""}
       ${ro?"":_foodSearchOpen?(()=>{
@@ -364,7 +364,7 @@ export function renderNutrition(){
           return`<div onclick="quickAddRecent(${args});_foodSearchOpen=false;_foodSearchQ='';renderNutrition()" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--b1);cursor:pointer;active:background:var(--s2)">
             <div>
               <div style="font-size:13px;font-weight:600;color:var(--white)">${esc(f.name)}</div>
-              <div style="font-size:11px;color:var(--dim);margin-top:2px">${f.kcal} kcal, P ${f.protein||0}g, C ${f.carbs||0}g, F ${f.fat||0}g${f.kcal>0?`, ${Math.round((f.protein||0)*400/f.kcal)}% protein`:""}${f.n>1?`, ${f.n}×`:""}</div>
+              <div style="font-size:11px;color:var(--dim);margin-top:2px">${f.kcal} kcal, P ${f.protein||0}g, C ${f.carbs||0}g, F ${f.fat||0}g${f.fibre?`, Fibre ${f.fibre}g`:""}${f.kcal>0?`, ${Math.round((f.protein||0)*400/f.kcal)}% protein`:""}${f.n>1?`, ${f.n}×`:""}</div>
             </div>
             <span style="font-size:20px;color:var(--accent-text);padding-left:12px">+</span>
           </div>`;
@@ -1222,7 +1222,7 @@ function filterFoodSearch(q,date){
     return`<div onclick="quickAddRecent(${args});_foodSearchOpen=false;_foodSearchQ='';renderNutrition()" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--b1);cursor:pointer">
       <div>
         <div style="font-size:13px;font-weight:600;color:var(--white)">${esc(f.name)}</div>
-        <div style="font-size:11px;color:var(--dim);margin-top:2px">${f.kcal} kcal, P ${f.protein||0}g, C ${f.carbs||0}g, F ${f.fat||0}g${f.kcal>0?`, ${Math.round((f.protein||0)*400/f.kcal)}% protein`:""}${f.n>1?`, ${f.n}×`:""}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:2px">${f.kcal} kcal, P ${f.protein||0}g, C ${f.carbs||0}g, F ${f.fat||0}g${f.fibre?`, Fibre ${f.fibre}g`:""}${f.kcal>0?`, ${Math.round((f.protein||0)*400/f.kcal)}% protein`:""}${f.n>1?`, ${f.n}×`:""}</div>
       </div>
       <span style="font-size:20px;color:var(--accent-text);padding-left:12px">+</span>
     </div>`;
