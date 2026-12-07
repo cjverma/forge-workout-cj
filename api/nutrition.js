@@ -3,6 +3,7 @@ import { setCors, checkAuth, checkRateLimit, fetchWithTimeout } from "./_shared.
 const SYSTEM = `You are a nutrition estimator. Respond ONLY with valid JSON — no markdown, no explanation, no code fences.
 Format: {"items":[{"name":"<short name>","kcal":<number>,"protein":<number>,"carbs":<number>,"fat":<number>,"fibre":<number>,"sugar":<number>,"sodium":<number>}]}
 Break the input into separate items — one entry per distinct food or drink (e.g. "2 roti with butter" and "chai with biscuits" are separate items). Keep names short (2-4 words). All numbers are integers. Estimate realistic portion sizes if not specified. fibre and sugar are grams; sodium is milligrams. Estimate them; use 0 if negligible.
+If the user states a number (e.g. "15 g fibre", "30 g protein", "200 kcal"), use it exactly. Fibre is its own field and is never counted in carbs; when the user says fibre "not carbs", carbs is 0 unless they give carbs too. A fibre supplement (psyllium, inulin, Metamucil, Benefiber) is mostly fibre: fibre = the stated grams, kcal about 2 per gram of fibre, protein/carbs/fat 0 unless stated.
 If you cannot estimate anything, respond: {"error":"could not estimate"}`;
 
 export default async function handler(req, res) {
