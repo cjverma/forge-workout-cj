@@ -1065,12 +1065,27 @@ try {
       return inp ? inp.id.replace("wi-", "").replace(/-\d+$/, "") : null;
     }, SEED_EX.id);
     if (exId) {
+      // The once-a-day unit review can open #unitAsk at launch on the seeded
+      // log; it is not what this check is about, so close it first.
+      await page.evaluate(() => { if (document.getElementById("unitAsk")?.classList.contains("show")) window.unitAskClose?.(); });
+      await page.waitForTimeout(200);
       await page.locator(`#ex-${exId} .ex-top`).click().catch(() => {});
       await page.waitForTimeout(300);
-      await page.locator(`#wi-${exId}-0`).fill("42.5");
+      // Type the card's own pre-filled weight (else 42.5): an arbitrary number
+      // on an exercise with history (the leg press, back after flare mode)
+      // opens the "Whoa, X kg?!" unit check, which covers the done button.
+      const pre = await page.locator(`#wi-${exId}-0`).inputValue().catch(() => "");
+      await page.locator(`#wi-${exId}-0`).fill(pre && Number(pre) > 0 ? pre : "42.5");
       await page.locator(`#ri-${exId}-0`).fill("8");
       await page.locator(`#ex-${exId} .sdone`).first().click(); // no blur first — the race
       await page.waitForTimeout(400);
+      // The tick can open the unit check (the typed number vs this seed's thin
+      // history); answering "Yes" re-ticks with the same typed value, so the
+      // race is still what is being tested.
+      if (await page.locator("#unitAsk.show").count()) {
+        await page.locator("#uaKeep").click();
+        await page.waitForTimeout(400);
+      }
       const done = await page.evaluate((id) => document.getElementById(`sr-${id}-0`)?.classList.contains("done"), exId);
       note("toggleSet marks a set done despite no blur before the tap (the real race)", done === true);
 

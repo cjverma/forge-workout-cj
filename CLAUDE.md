@@ -378,6 +378,13 @@ by Feb 20, cut at Oct 25, targetKg 128.31, ~2,173/day). `USER` is 95 by Feb
 28 2027 and `api/cron-diet-review.js` GOALS mirrors the phases. Resting burn
 for an unlogged day outside these phases is `restingDefaultFor()` (last 5 logged, else 2,700).
 Phase names never use "·". Don't change the phases or add a goal unasked.
+**Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
+default unless value received through api is more than 2650";
+`RESTING_CUT_FROM`/`RESTING_CUT_KCAL`, `plannedResting`, `loggedResting` in
+`src/phase.js`): the 5 kg phases plan with 2,650 (Watch active ~1,773 in
+phase 3, was ~1,701), an unlogged day uses 2,650, and a logged resting value
+(HealthKit or typed) counts only ABOVE 2,650 (a floor, stored raw). Days
+before Dec 8 keep 2,700 and their logged values as they were.
 
 **Phase reached = the 3-day average** (Nov 10, the user hit 125.0 on day 15
 of 17; "your approach is right"). `phaseReached(p)` / `avg3()` in

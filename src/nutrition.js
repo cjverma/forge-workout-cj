@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { ACTIVE_MULT, USER, actualDeficit, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3 } from "./phase.js";
+import { ACTIVE_MULT, USER, actualDeficit, loggedResting, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3 } from "./phase.js";
 import { esc, fmtDate, mdLite, showToast, icon} from "./ui.js";
 import { save } from "./state.js";
 import { API_CFG, queueDayMeta, queueMutation, queueSettings } from "./sync.js";
@@ -50,7 +50,7 @@ function buildTrendData(){
     const protein=items.reduce((s,it)=>s+(it.protein||0),0);
     const fibre=items.reduce((s,it)=>s+(it.fibre||0),0);
     const active=nd.active||0;
-    const burn=(nd.restingOverride!=null?nd.restingOverride:calcBMR(lw))+Math.round(active*activeMult(iso));
+    const burn=(nd.restingOverride!=null?loggedResting(iso,nd):calcBMR(lw))+Math.round(active*activeMult(iso));
     out.push({iso,lbl:"SMTWTFS"[d.getDay()],protein,fibre,consumed,burn:consumed||active?burn:0,deficit:consumed?burn-consumed:null,trained:trainedOn(iso)||active>0,isToday:iso===isoToday()});
   }
   return out;
@@ -877,7 +877,7 @@ function weekDeficitHtml(){
         <span style="font-size:15px;color:var(--mid)">${lastMode?`Last week, ${fmtDate(wkMon)} to ${fmtDate(addDaysIso(wkMon,6))}`:"This week so far"}</span>
         <span style="font-family:var(--font-num);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--white)">${w.counted?n(w.total):"0"} <span style="font-size:15px;font-weight:400;color:var(--mid)">of ${n(w.need)} kcal</span></span>
       </div>
-      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter, or 2,700 until you do.</div>
+      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter if it is over 2,650, else 2,650.</div>
       ${weightLine}
       ${rows}
       ${lastMode?gapRow("wait",dayLbl(t),"This week starts","Today is counted tomorrow"):""}
