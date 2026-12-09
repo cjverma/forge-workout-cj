@@ -7297,8 +7297,11 @@ function phaseCardHtml(){
     rangeRowHtml=
       '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;gap:8px">'+
         '<div style="display:flex;flex-direction:column;gap:1px">'+
-          '<span style="font-size:13px;color:var(--mid)">Plan for '+(wvc.date===t?'today':fmtDate(wvc.date))+'</span>'+
-          '<span style="font-size:10px;color:var(--dim)">Your weigh-in: '+Number(wvc.kg).toFixed(1)+' kg</span>'+
+          // The comparison is made on the day of the LAST weigh-in (judging an old
+          // weight against today's lower line would read as falling behind), so
+          // say so (Dec 8, the user: "why does it say Dec 7 when it's Dec 8").
+          '<span style="font-size:13px;color:var(--mid)">'+(wvc.date===t?'Plan for today':'Plan on '+fmtDate(wvc.date)+', your last weigh-in')+'</span>'+
+          '<span style="font-size:10px;color:var(--dim)">'+(wvc.date===t?'Your weigh-in: ':'You weighed: ')+Number(wvc.kg).toFixed(1)+' kg'+(wvc.date===t?'':'. Weigh in today to update')+'</span>'+
         '</div>'+
         '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap">'+
           '<span style="font-weight:600;font-variant-numeric:tabular-nums">'+Number(wvc.expected).toFixed(1)+' kg</span>'+
