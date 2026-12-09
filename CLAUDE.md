@@ -378,6 +378,13 @@ by Feb 20, cut at Oct 25, targetKg 128.31, ~2,173/day). `USER` is 95 by Feb
 28 2027 and `api/cron-diet-review.js` GOALS mirrors the phases. Resting burn
 for an unlogged day outside these phases is `restingDefaultFor()` (last 5 logged, else 2,700).
 Phase names never use "·". Don't change the phases or add a goal unasked.
+**Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
+default unless value received through api is more than 2650";
+`RESTING_CUT_FROM`/`RESTING_CUT_KCAL`, `plannedResting`, `loggedResting` in
+`src/phase.js`): the 5 kg phases plan with 2,650 (Watch active ~1,773 in
+phase 3, was ~1,701), an unlogged day uses 2,650, and a logged resting value
+(HealthKit or typed) counts only ABOVE 2,650 (a floor, stored raw). Days
+before Dec 8 keep 2,700 and their logged values as they were.
 
 **Phase reached = the 3-day average** (Nov 10, the user hit 125.0 on day 15
 of 17; "your approach is right"). `phaseReached(p)` / `avg3()` in
@@ -1036,6 +1043,20 @@ only reason the button exists.
   rebuild the textarea and drop focus mid-sentence, which is exactly when
   `saveNotes` fires. It is called from `logCalfTwinge`, `undoCalfTwinge` and
   `saveNotes` — three call sites, asserted by the suite.
+
+## Weigh-ins: a date, and the app refreshes itself (Dec 9)
+
+The user: a weight sent to the API "only updates when I hit update", and "add
+an option to add date for weight through api as well as direct".
+- **The app pulls on resume and every 2 minutes** (`refreshFromServer` in
+  `src/main.js`): the Home Screen app is resumed, not relaunched, so the
+  launch pull was the only one. Never within 45 s of the last pull, and never
+  while typing (focused input or `kb-open`): a pull re-renders the tab.
+- **`/api/healthkit` takes `date`** (YYYY-MM-DD, or a Shortcuts ISO date-time,
+  read as its first 10 characters); a future date is refused. Without one the
+  reading is today's (Toronto).
+- **The weight form has a "Weighed on" date box** (`#wtDate`, no future days;
+  `saveWeight` writes that day and says "for Dec 7" when it is not today).
 
 ## Weight precision (`kg1`)
 

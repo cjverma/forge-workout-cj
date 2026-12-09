@@ -32,8 +32,14 @@ function numberInRange(value, min, max) {
 export function normalizeHealthKitPayload(body = {}, fallbackDate = todayToronto()) {
   const errors = [];
   const ignored = Object.keys(body).filter(k => !KNOWN_FIELDS.has(k));
-  const date = body.date == null || body.date === "" ? fallbackDate : body.date;
+  // A date says which day the reading belongs to (Dec 9, the user: "add date
+  // for weight through api"). Shortcuts' ISO 8601 date ("2026-12-08T07:31:00
+  // -05:00") is accepted: its first 10 characters are the local date. A day
+  // in the future is refused: it would sit ahead of every real weigh-in.
+  let date = body.date == null || body.date === "" ? fallbackDate : String(body.date).trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(date)) date = date.slice(0, 10);
   if (!validDate(date)) errors.push("date must be YYYY-MM-DD");
+  else if (date > fallbackDate) errors.push("date cannot be in the future");
 
   const active = numberInRange(body.active, 0, 6000);
   const resting = numberInRange(body.resting, 200, 6000);

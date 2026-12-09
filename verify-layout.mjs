@@ -89,6 +89,7 @@ const SCREENS = [
     await p.evaluate(() => document.getElementById("dayReviewOut")?.scrollIntoView({ block: "center" })); } },
   { name: "food: top", root: PAGE, run: async (p) => { await p.evaluate(() => document.getElementById("nav-nutrition").click()); } },
   { name: "food: progress cards open", root: PAGE, run: async (p) => { await p.evaluate(() => document.querySelectorAll("#tc details").forEach((d) => (d.open = true))); } },
+  { name: "food: weight entry with date", root: PAGE, run: async (p) => { await p.evaluate(() => window.toggleWtOpen()); } },
   { name: "food: meal entry", root: PAGE, run: async (p) => { await p.evaluate(() => window.openFood()); } },
   { name: "food: AI estimate pending", root: PAGE, run: async (p) => {
     await p.evaluate(() => { const t = document.getElementById("foodTa"); if (t) t.value = "Greek yogurt with berries"; });

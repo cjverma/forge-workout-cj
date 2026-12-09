@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { ACTIVE_MULT, USER, actualDeficit, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3 } from "./phase.js";
+import { ACTIVE_MULT, USER, actualDeficit, loggedResting, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3 } from "./phase.js";
 import { esc, fmtDate, mdLite, showToast, icon} from "./ui.js";
 import { save } from "./state.js";
 import { API_CFG, queueDayMeta, queueMutation, queueSettings } from "./sync.js";
@@ -50,7 +50,7 @@ function buildTrendData(){
     const protein=items.reduce((s,it)=>s+(it.protein||0),0);
     const fibre=items.reduce((s,it)=>s+(it.fibre||0),0);
     const active=nd.active||0;
-    const burn=(nd.restingOverride!=null?nd.restingOverride:calcBMR(lw))+Math.round(active*activeMult(iso));
+    const burn=(nd.restingOverride!=null?loggedResting(iso,nd):calcBMR(lw))+Math.round(active*activeMult(iso));
     out.push({iso,lbl:"SMTWTFS"[d.getDay()],protein,fibre,consumed,burn:consumed||active?burn:0,deficit:consumed?burn-consumed:null,trained:trainedOn(iso)||active>0,isToday:iso===isoToday()});
   }
   return out;
@@ -403,7 +403,7 @@ export function renderNutrition(){
         </div>
       </div>
       ${ro?"":_wtOpen
-        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b1)"><input class="wt-inp" id="wtInp" type="number" step="0.1" placeholder="e.g. 138.5" inputmode="decimal" enterkeyhint="done" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();saveWeight('${date}');}"><button class="wt-save" onclick="saveWeight('${date}')">Save</button><button class="food-cancel" onclick="toggleWtOpen()">✕</button></div>`
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b1)"><label for="wtDate" style="font-size:15px;color:var(--mid)">Weighed on</label><input class="wt-inp" id="wtDate" type="date" value="${date>isoToday()?isoToday():date}" max="${isoToday()}" style="flex:1 1 0;min-width:0"><div style="flex-basis:100%;height:0"></div><input class="wt-inp" id="wtInp" type="number" step="0.1" placeholder="e.g. 138.5" inputmode="decimal" enterkeyhint="done" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();saveWeight('${date}');}"><button class="wt-save" onclick="saveWeight('${date}')">Save</button><button class="food-cancel" onclick="toggleWtOpen()">✕</button></div>`
         : `<button onclick="toggleWtOpen()" style="width:100%;margin-top:10px;padding:9px;background:transparent;border:1px solid var(--b1);border-radius:var(--r-md);font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--lt);cursor:pointer">${allWtKeys.length?"Update weight":"Log weight"}</button>`
       }
     </div>
@@ -877,7 +877,7 @@ function weekDeficitHtml(){
         <span style="font-size:15px;color:var(--mid)">${lastMode?`Last week, ${fmtDate(wkMon)} to ${fmtDate(addDaysIso(wkMon,6))}`:"This week so far"}</span>
         <span style="font-family:var(--font-num);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--white)">${w.counted?n(w.total):"0"} <span style="font-size:15px;font-weight:400;color:var(--mid)">of ${n(w.need)} kcal</span></span>
       </div>
-      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter, or 2,700 until you do.</div>
+      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter if it is over 2,650, else 2,650.</div>
       ${weightLine}
       ${rows}
       ${lastMode?gapRow("wait",dayLbl(t),"This week starts","Today is counted tomorrow"):""}
@@ -1012,8 +1012,11 @@ function phaseCardHtml(){
     rangeRowHtml=
       '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;gap:8px">'+
         '<div style="display:flex;flex-direction:column;gap:1px">'+
-          '<span style="font-size:13px;color:var(--mid)">Plan for '+(wvc.date===t?'today':fmtDate(wvc.date))+'</span>'+
-          '<span style="font-size:10px;color:var(--dim)">Your weigh-in: '+Number(wvc.kg).toFixed(1)+' kg</span>'+
+          // The comparison is made on the day of the LAST weigh-in (judging an old
+          // weight against today's lower line would read as falling behind), so
+          // say so (Dec 8, the user: "why does it say Dec 7 when it's Dec 8").
+          '<span style="font-size:13px;color:var(--mid)">'+(wvc.date===t?'Plan for today':'Plan on '+fmtDate(wvc.date)+', your last weigh-in')+'</span>'+
+          '<span style="font-size:10px;color:var(--dim)">'+(wvc.date===t?'Your weigh-in: ':'You weighed: ')+Number(wvc.kg).toFixed(1)+' kg'+(wvc.date===t?'':'. Weigh in today to update')+'</span>'+
         '</div>'+
         '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap">'+
           '<span style="font-weight:600;font-variant-numeric:tabular-nums">'+Number(wvc.expected).toFixed(1)+' kg</span>'+
@@ -1290,8 +1293,16 @@ function saveWeight(date){
   if(nutLocked(date))return;
   const inp=document.getElementById("wtInp");if(!inp)return;
   const raw=parseFloat(inp.value);if(isNaN(raw)||raw<30||raw>300){showToast("Enter a valid weight");return;}
+  // The date box (Dec 9, the user: "add date for weight"): a missed morning
+  // can be logged on the day it was taken. Never a future day.
+  const dv=document.getElementById("wtDate")?.value;
+  if(dv&&!/^\d{4}-\d{2}-\d{2}$/.test(dv)){showToast("Pick a date");return;}
+  if(dv&&dv>isoToday()){showToast("That date is in the future");return;}
+  const day=dv||date;
   const val=kg1(raw);
-  _wtPage=0;S.nutrition.weights[date]=val;_wtOpen=false;save();queueMutation("weight",{date,kg:val},"weight:"+date);checkMilestones();showToast("Weight logged ✓");renderNutrition();
+  const prev=S.nutrition.weights[day];
+  _wtPage=0;S.nutrition.weights[day]=val;_wtOpen=false;save();queueMutation("weight",{date:day,kg:val},"weight:"+day);checkMilestones();
+  showToast((prev!=null?"Weight updated":"Weight logged")+(day===isoToday()?"":" for "+fmtDate(day))+" ✓");renderNutrition();
 }
 function delWeight(date){
   _wtPage=0;delete S.nutrition.weights[date];save();queueMutation("weight_delete",{date});showToast("Entry removed");renderNutrition();

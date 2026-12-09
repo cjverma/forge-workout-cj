@@ -212,8 +212,19 @@ export function eatKcalAvg(p,dateIso){const r=restDaysPerWeek(dateIso);return p.
 // (the dynamic path, phase_2/phase_3 onward) computes real BMR from the
 // latest actual weigh-in, falling back to the phase's own startKg only when
 // nothing has been logged yet.
+// Dec 8 2026 (the user: "placeholder value that stays as default unless
+// value received through api is more than 2650"): from that day the 5 kg
+// phases plan with 2,650, and 2,650 is also a FLOOR for the day's actual
+// resting: a logged (HealthKit or typed) value counts only when above it.
+// Earlier days keep 2,700 and their logged values as-is, so past deficits
+// and targets never move.
+export const RESTING_CUT_FROM="2026-12-08",RESTING_CUT_KCAL=2650;
+export function plannedResting(p,dateIso){
+  if(p.restingKcal==null)return null;
+  return /^p5h?_/.test(p.id)&&dateIso&&dateIso>=RESTING_CUT_FROM?RESTING_CUT_KCAL:p.restingKcal;
+}
 export function restingForPhase(p,dateIso){
-  if(p.restingKcal!=null)return p.restingKcal;
+  if(p.restingKcal!=null)return plannedResting(p,dateIso);
   // A manually entered resting-calorie override (saveBurn's "resting" field,
   // src/nutrition.js) already fed the display's actual-deficit line via
   // restingFor(), but this planning path — which SOLVES the active-calorie
@@ -231,11 +242,11 @@ export function restingForPhase(p,dateIso){
 // on or before that day, else 2,800 (their measured figure). The formula
 // (Mifflin-St Jeor, ~2,300 for them) understated it by ~500 kcal, which
 // inflated every solved active target. Oct 2026, the user's choice.
-export const RESTING_FALLBACK=2700;  // the user's standard figure (Oct 27; was 2,800)
+export const RESTING_FALLBACK=2700;  // the user's standard figure (Oct 27; was 2,800); 2,650 from RESTING_CUT_FROM
 export function restingDefaultFor(dateIso){
   const days=phaseStore().nutrition?.days||{};
   const vals=Object.keys(days).filter(d=>d<=dateIso&&days[d]?.restingOverride!=null).sort().slice(-5).map(d=>Number(days[d].restingOverride)).filter(Number.isFinite);
-  return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):RESTING_FALLBACK;
+  return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):(dateIso>=RESTING_CUT_FROM?RESTING_CUT_KCAL:RESTING_FALLBACK);
 }
 // Active-calorie target for a specific phase+date, split workout/rest. A
 // phase with authored activeTargetWorkout/Rest (phase_1, historical) returns
@@ -289,8 +300,8 @@ export function dayDeficitCheck(dateIso,trained){
   // standard over actual"). The plan side (expected) stays at 2,700: that is
   // what the targets were solved with. Only a phase without a standard
   // figure needs resting logged.
-  const fixed=p&&p.restingKcal!=null?Number(p.restingKcal):null;
-  const logged=Number(nd.restingOverride)>0?Number(nd.restingOverride):null;
+  const fixed=p&&p.restingKcal!=null?Number(plannedResting(p,dateIso)):null;
+  const logged=Number(nd.restingOverride)>0?loggedResting(dateIso,nd):null;
   const missing=[];
   if(!(eaten>0))missing.push("food");
   // No workout requirement (Nov 29, the user: "even if I don't hit start
@@ -403,8 +414,16 @@ export function phaseRequiredDeficit(p){
 }
 
 export function phaseDayDeficit(p,dateIso){return Math.round(restingForPhase(p,dateIso)+activeMult(dateIso)*phaseActiveTarget(p,dateIso)-eatKcalFor(p,dateIso));}
+// The resting figure a day's ACTUAL deficit uses: the logged value, floored
+// at 2,650 from RESTING_CUT_FROM (null when nothing is logged).
+export function loggedResting(dateIso,dayData){
+  const v=dayData&&dayData.restingOverride!=null&&dayData.restingOverride!==""?Number(dayData.restingOverride):null;
+  if(v==null||!Number.isFinite(v))return null;
+  return dateIso&&dateIso>=RESTING_CUT_FROM?Math.max(RESTING_CUT_KCAL,v):v;
+}
 export function restingFor(dateIso,dayData){
-  if(dayData&&dayData.restingOverride!=null)return dayData.restingOverride;
+  const lg=loggedResting(dateIso,dayData);
+  if(lg!=null)return lg;
   const p=phaseFor(dateIso);
   return p?restingForPhase(p,dateIso):restingDefaultFor(dateIso);
 }

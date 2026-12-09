@@ -271,6 +271,15 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
     E.PHASES.length && P5[5].plannedEnd === "2027-02-11");
   // Oct 27 (user): 1,200 on Sunday, 1,500 Mon-Sat, resting fixed at 2,700.
   // Average eaten 1,457 -> blended 1,195 -> Watch ~1,300 Mon-Sat, ~560 Sunday.
+  {
+    const eng = mkEngine({ nutrition: { weights: {}, days: { "2026-12-08": { restingOverride: 2500 }, "2026-12-09": { restingOverride: 2900 }, "2026-12-07": { restingOverride: 2500 } } } });
+    const p3 = E.PHASES.find((p) => p.id === "p5_3");
+    ok("from Dec 8 resting is planned at 2,650 and a logged value counts only above it (2,500 -> 2,650, 2,900 -> 2,900); Dec 7 keeps 2,700 and its logged value",
+      eng.restingForPhase(p3, "2026-12-08") === 2650 && eng.restingForPhase(p3, "2026-12-07") === 2700 &&
+      eng.restingFor("2026-12-08", { restingOverride: 2500 }) === 2650 && eng.restingFor("2026-12-09", { restingOverride: 2900 }) === 2900 &&
+      eng.restingFor("2026-12-07", { restingOverride: 2500 }) === 2500 && eng.restingFor("2026-12-10", {}) === 2650 &&
+      eng.phaseActiveTargets(p3, "2026-12-08").workout > eng.phaseActiveTargets(p3, "2026-12-07").workout);
+  }
   ok("Sunday eats 1,200 and Mon-Sat 1,500; planning resting is a fixed 2,700, whatever the Watch logs",
     E.PHASES.find((p) => p.id === "p5_1") && mkEngine({ nutrition: { weights: {}, days: { "2026-10-27": { restingOverride: 3100 } } } }).restingForPhase(P5[0], "2026-10-28") === 2700);
   {
@@ -943,6 +952,13 @@ section("16a3 · flare mode (Nov 8)");
   const tmF = fd("Monday").find((e) => /Incline Treadmill/.test(e.name));
   ok("flare mode turns the incline walk into 25 min at 0-3%, hands off the rails (Nov 7)",
     tmF && tmF.reps === "25 min" && tmF.hint === "Incline 0-3%" && /rails/.test(tmF.cue) && w.Monday.exercises.find((e) => /Incline Treadmill/.test(e.name)).reps === "40 min");
+  {
+    const MJ = readFileSync("src/main.js", "utf8"), NJ = readFileSync("src/nutrition.js", "utf8");
+    ok("the app pulls from the server when it comes back on screen and every 2 minutes, never while typing (Dec 9: API weights showed only after a manual update)",
+      /addEventListener\("visibilitychange",refreshFromServer\)/.test(MJ) && /setInterval\(refreshFromServer,120000\)/.test(MJ) && /kb-open[^\n]*INPUT\|TEXTAREA\|SELECT/.test(MJ));
+    ok("the weight form has a date box (no future days) and saves the weight on that date",
+      /id="wtDate" type="date"[\s\S]{0,80}max="\$\{isoToday\(\)\}"/.test(NJ) && /queueMutation\("weight",\{date:day,kg:val\},"weight:"\+day\)/.test(NJ) && /dv>isoToday\(\)/.test(NJ));
+  }
   {
     const NS = readFileSync("src/nutrition.js", "utf8"), NA = readFileSync("api/nutrition.js", "utf8");
     ok("food rows show fibre (logged, pending AI estimate, search, recent) and the estimate keeps a stated fibre number out of carbs (Dec 7)",
