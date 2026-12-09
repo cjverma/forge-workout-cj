@@ -1044,6 +1044,20 @@ only reason the button exists.
   `saveNotes` fires. It is called from `logCalfTwinge`, `undoCalfTwinge` and
   `saveNotes` — three call sites, asserted by the suite.
 
+## Weigh-ins: a date, and the app refreshes itself (Dec 9)
+
+The user: a weight sent to the API "only updates when I hit update", and "add
+an option to add date for weight through api as well as direct".
+- **The app pulls on resume and every 2 minutes** (`refreshFromServer` in
+  `src/main.js`): the Home Screen app is resumed, not relaunched, so the
+  launch pull was the only one. Never within 45 s of the last pull, and never
+  while typing (focused input or `kb-open`): a pull re-renders the tab.
+- **`/api/healthkit` takes `date`** (YYYY-MM-DD, or a Shortcuts ISO date-time,
+  read as its first 10 characters); a future date is refused. Without one the
+  reading is today's (Toronto).
+- **The weight form has a "Weighed on" date box** (`#wtDate`, no future days;
+  `saveWeight` writes that day and says "for Dec 7" when it is not today).
+
 ## Weight precision (`kg1`)
 
 The HealthKit shortcut sends float noise (`136.00000001`). A bathroom scale has

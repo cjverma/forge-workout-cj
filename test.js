@@ -953,6 +953,13 @@ section("16a3 · flare mode (Nov 8)");
   ok("flare mode turns the incline walk into 25 min at 0-3%, hands off the rails (Nov 7)",
     tmF && tmF.reps === "25 min" && tmF.hint === "Incline 0-3%" && /rails/.test(tmF.cue) && w.Monday.exercises.find((e) => /Incline Treadmill/.test(e.name)).reps === "40 min");
   {
+    const MJ = readFileSync("src/main.js", "utf8"), NJ = readFileSync("src/nutrition.js", "utf8");
+    ok("the app pulls from the server when it comes back on screen and every 2 minutes, never while typing (Dec 9: API weights showed only after a manual update)",
+      /addEventListener\("visibilitychange",refreshFromServer\)/.test(MJ) && /setInterval\(refreshFromServer,120000\)/.test(MJ) && /kb-open[^\n]*INPUT\|TEXTAREA\|SELECT/.test(MJ));
+    ok("the weight form has a date box (no future days) and saves the weight on that date",
+      /id="wtDate" type="date"[\s\S]{0,80}max="\$\{isoToday\(\)\}"/.test(NJ) && /queueMutation\("weight",\{date:day,kg:val\},"weight:"\+day\)/.test(NJ) && /dv>isoToday\(\)/.test(NJ));
+  }
+  {
     const NS = readFileSync("src/nutrition.js", "utf8"), NA = readFileSync("api/nutrition.js", "utf8");
     ok("food rows show fibre (logged, pending AI estimate, search, recent) and the estimate keeps a stated fibre number out of carbs (Dec 7)",
       (NS.match(/, Fibre \$\{(it|p|f)\.fibre\}g/g) || []).length === 4 && /use it exactly\. Fibre is its own field and is never counted in carbs/.test(NA));

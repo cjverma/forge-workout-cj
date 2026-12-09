@@ -787,6 +787,22 @@ function initApp(){
   // Auto-plan runs AFTER the pull, so it sees the server's plans (another
   // device may already have generated this week's) and is not overwritten.
   flushOutbox().then(()=>loadServerState(false)).then(()=>ctx.maybeAutoPlan?.()).then(()=>ctx.checkPhaseCelebration?.()).then(()=>ctx.maybeUnitReview?.()).catch(()=>{});
+  // Pull again when the app comes back on screen, and every 2 minutes while
+  // it is open (Dec 9, the user: a weight sent to the API "only updates when
+  // I hit update"). The Home Screen app is resumed, not relaunched, so the
+  // launch pull above was the only one. Never while typing: a pull re-renders
+  // the tab and would drop what is in the box.
+  let _lastPull=Date.now();
+  const refreshFromServer=()=>{
+    if(document.visibilityState!=="visible"||Date.now()-_lastPull<45000)return;
+    const ae=document.activeElement;
+    if(document.body.classList.contains("kb-open")||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;
+    _lastPull=Date.now();
+    flushOutbox().then(()=>loadServerState(false)).then(()=>ctx.checkPhaseCelebration?.()).catch(()=>{});
+  };
+  document.addEventListener("visibilitychange",refreshFromServer);
+  window.addEventListener("pageshow",refreshFromServer);
+  setInterval(refreshFromServer,120000);
   // Backup nudge: data exists but no backup in 14+ days
   const hasData=Object.keys(S.sessions||{}).length>3;
   const staleBackup=!S._lastBackup||Date.now()-S._lastBackup>14*86400000;

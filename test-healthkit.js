@@ -102,6 +102,15 @@ ok("200 on valid active-only POST", res.statusCode === 200 && res.body?.ok === t
 ok("mock SQL received one active-only statement", calls.length === 1 && /active=EXCLUDED\.active/.test(calls[0].text));
 ok("mock SQL active-only statement preserves other day-meta columns", !/resting_override|shock/.test(calls[0].text));
 
+// Dec 9: a weight can carry its own date (a missed morning), a Shortcuts ISO
+// date-time is read as its local date, and a future day is refused.
+p = normalizeHealthKitPayload({ date: "2026-12-07", weightKg: 120.5 }, "2026-12-09");
+ok("a weight can be sent for an earlier date", p.ok && p.date === "2026-12-07" && p.applied.weightKg === 120.5);
+p = normalizeHealthKitPayload({ date: "2026-12-08T07:31:00-05:00", weightKg: 120.4 }, "2026-12-09");
+ok("a Shortcuts ISO date-time is read as its local date", p.ok && p.date === "2026-12-08");
+p = normalizeHealthKitPayload({ date: "2026-12-10", weightKg: 120 }, "2026-12-09");
+ok("a future date is refused", !p.ok && p.errors.some(e => e.includes("future")));
+
 const total = passed + failed;
 console.log(`\n${"-".repeat(50)}`);
 console.log(`  ${passed}/${total} passed${failed > 0 ? `  ·  ${failed} FAILED` : "  ·  all green"}`);

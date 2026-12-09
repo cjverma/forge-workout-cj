@@ -403,7 +403,7 @@ export function renderNutrition(){
         </div>
       </div>
       ${ro?"":_wtOpen
-        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b1)"><input class="wt-inp" id="wtInp" type="number" step="0.1" placeholder="e.g. 138.5" inputmode="decimal" enterkeyhint="done" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();saveWeight('${date}');}"><button class="wt-save" onclick="saveWeight('${date}')">Save</button><button class="food-cancel" onclick="toggleWtOpen()">✕</button></div>`
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b1)"><label for="wtDate" style="font-size:15px;color:var(--mid)">Weighed on</label><input class="wt-inp" id="wtDate" type="date" value="${date>isoToday()?isoToday():date}" max="${isoToday()}" style="flex:1 1 0;min-width:0"><div style="flex-basis:100%;height:0"></div><input class="wt-inp" id="wtInp" type="number" step="0.1" placeholder="e.g. 138.5" inputmode="decimal" enterkeyhint="done" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();saveWeight('${date}');}"><button class="wt-save" onclick="saveWeight('${date}')">Save</button><button class="food-cancel" onclick="toggleWtOpen()">✕</button></div>`
         : `<button onclick="toggleWtOpen()" style="width:100%;margin-top:10px;padding:9px;background:transparent;border:1px solid var(--b1);border-radius:var(--r-md);font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--lt);cursor:pointer">${allWtKeys.length?"Update weight":"Log weight"}</button>`
       }
     </div>
@@ -1293,8 +1293,16 @@ function saveWeight(date){
   if(nutLocked(date))return;
   const inp=document.getElementById("wtInp");if(!inp)return;
   const raw=parseFloat(inp.value);if(isNaN(raw)||raw<30||raw>300){showToast("Enter a valid weight");return;}
+  // The date box (Dec 9, the user: "add date for weight"): a missed morning
+  // can be logged on the day it was taken. Never a future day.
+  const dv=document.getElementById("wtDate")?.value;
+  if(dv&&!/^\d{4}-\d{2}-\d{2}$/.test(dv)){showToast("Pick a date");return;}
+  if(dv&&dv>isoToday()){showToast("That date is in the future");return;}
+  const day=dv||date;
   const val=kg1(raw);
-  _wtPage=0;S.nutrition.weights[date]=val;_wtOpen=false;save();queueMutation("weight",{date,kg:val},"weight:"+date);checkMilestones();showToast("Weight logged ✓");renderNutrition();
+  const prev=S.nutrition.weights[day];
+  _wtPage=0;S.nutrition.weights[day]=val;_wtOpen=false;save();queueMutation("weight",{date:day,kg:val},"weight:"+day);checkMilestones();
+  showToast((prev!=null?"Weight updated":"Weight logged")+(day===isoToday()?"":" for "+fmtDate(day))+" ✓");renderNutrition();
 }
 function delWeight(date){
   _wtPage=0;delete S.nutrition.weights[date];save();queueMutation("weight_delete",{date});showToast("Entry removed");renderNutrition();
