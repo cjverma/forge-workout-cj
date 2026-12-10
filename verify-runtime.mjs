@@ -738,7 +738,7 @@ try {
   {
     const { programFor: PF, weekKeyOf: WKO } = await import("./src/constants.js");
     const DAYN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const S = { nutrition: { days: {}, weights: { "2026-11-02": 128.4 } }, sessions: {}, _v6MonDone1: true, _planMove41: true };
+    const S = { nutrition: { days: {}, weights: { "2026-10-31": 129.4, "2026-11-02": 128.4, "2026-11-04": 128.0 } }, sessions: {}, _v6MonDone1: true, _planMove41: true };
     const fill = (d, kcal, active, rest) => { S.nutrition.days[d] = { items: [{ name: "x", kcal, protein: 150 }], active, ...(rest ? { restingOverride: rest } : {}) }; };
     const train = (d) => { const dt = new Date(d + "T12:00:00"); const day = DAYN[(dt.getDay() + 6) % 7]; const ex = PF(dt)[day].exercises.find((e) => e.cat === "gym"); S.sessions[day + "_" + WKO(dt)] = { [ex.id]: { done: true, sets: [{ weight: 40, reps: 10, done: true }] } }; };
     fill("2026-11-02", 1480, 1350, 2700); train("2026-11-02");
@@ -757,6 +757,8 @@ try {
     note("the weekly deficit tracker counts every day with food and active, a skipped workout included (Nov 29)",
       /3 of 3 days counted/.test(txt) && !/no resting/.test(txt) && !/No workout/.test(txt) && /Counted tomorrow/.test(txt) && /Watch check: counting 75%/.test(txt) &&
       /The week needs 15,8\d\d kcal/.test(txt) && /Last 4 weeks/.test(txt) && !/undefined|NaN|null/.test(txt), txt.slice(0, 400));
+    note("weight this week: the goal by Sunday (the plan line) and how much of it is done, from the last weigh-in before Monday (Dec 10)",
+      /Weight this week\s*1\.4 of 3\.1 kg lost\. Goal 126\.3 kg by Sun, 3\.1 kg down from 129\.4 \(Sat\)\. Now 128\.0 \(Wed\)\s*1\.7 kg to go/.test(txt), (txt.match(/Weight this week.{0,160}/) || [""])[0]);
     await page.close();
   }
 

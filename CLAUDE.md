@@ -461,7 +461,12 @@ Watch calibration uses the same actual-else-2,700 resting. An incomplete day sho
 no workout" etc.; today shows "Today, counted tomorrow". A week with more
 than 2 uncounted finished days (or under 5 of 7 once over) shows "Not
 enough data" instead of a verdict: skipped days tend to be the bad ones.
-The card also shows the week's weight change vs the plan line. **On Monday** (until the new week has a finished day) the card shows LAST
+The card's "Weight this week" row (Dec 10, the user: "goal by end of the
+week and how much was achieved"): start = the last weigh-in before Monday
+(else the week's first), goal = the plan line on Sunday (the goal card's
+number), achieved = start to the latest weigh-in: "1.7 kg to go" with "1.4 of
+3.1 kg lost. Goal 126.3 kg by Sun, 3.1 kg down from 129.4 (Sat). Now 128.0
+(Wed)"; done once the latest is at or under the goal. **On Monday** (until the new week has a finished day) the card shows LAST
 week in full: its rows, final total, verdict and weight change, plus a
 "This week starts" row for today (Nov 30, the user: "it says counted tomorrow
 but it's Monday already"; `lastMode` in `weekDeficitHtml`). **Watch
