@@ -7140,11 +7140,23 @@ function weekDeficitHtml(){
   const w0k=wk.filter(k=>k<wkMon).pop()||wk.find(k=>k>=wkMon),w1k=wk.filter(k=>k>=wkMon&&k<=wEndK).pop();
   const pph=phaseFor(t);
   let weightLine="";
-  if(w0k&&w1k&&w0k!==w1k&&pph){
-    const act=Math.round((Number(ws[w1k])-Number(ws[w0k]))*10)/10;
-    const plan=Math.round((phaseCurveKg(phaseFor(w1k)||pph,w1k)-phaseCurveKg(phaseFor(w0k)||pph,w0k))*10)/10;
-    weightLine=act<=plan+0.2?gapRow("done",lastMode?"Weight last week":"Weight this week",`${act>0?"+":""}${act.toFixed(1)} kg`,`Plan ${plan.toFixed(1)} kg`)
-      :gapRow("open",lastMode?"Weight last week":"Weight this week",`${(act-plan).toFixed(1)} kg over plan`,`${act>0?"+":""}${act.toFixed(1)} kg, plan ${plan.toFixed(1)} kg`);
+  // The week's weight GOAL and how much of it is done (Dec 10, the user: "it
+  // should be for current week showing goal by end of the week and how much
+  // was achieved"). Start = the last weigh-in before Monday (else the week's
+  // first); goal = the plan line on Sunday, the same number the goal card
+  // shows; achieved = start to the latest weigh-in this week.
+  const sunK=addDaysIso(wkMon,6),pSun=phaseFor(sunK)||pph;
+  if(w0k&&pSun){
+    const start=Number(ws[w0k]),goal=Math.round(phaseCurveKg(pSun,sunK)*10)/10;
+    const need=Math.round((start-goal)*10)/10;
+    const nowK=w1k&&w1k!==w0k?w1k:null,now=nowK?Number(ws[nowK]):start;
+    const lost=Math.round((start-now)*10)/10,left=Math.round((now-goal)*10)/10;
+    const lbl=lastMode?"Weight last week":"Weight this week";
+    const short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"});
+    const sub=`Goal ${goal.toFixed(1)} kg by Sun, ${need>0?need.toFixed(1)+" kg down":"hold"} from ${start.toFixed(1)} (${short(w0k)})`+(nowK?`. Now ${now.toFixed(1)} (${short(nowK)})`:". No weigh-in this week yet");
+    const val=lost>=0?`${lost.toFixed(1)} of ${Math.max(0,need).toFixed(1)} kg lost`:`${Math.abs(lost).toFixed(1)} kg up`;
+    weightLine=left<=0?gapRow("done",lbl,`${lost.toFixed(1)} kg lost, goal met`,sub)
+      :gapRow("open",lbl,`${left.toFixed(1)} kg ${lastMode?"missed":"to go"}`,val+". "+sub);
   }
   // Fixed 70% (Nov 30, the user): the weight trend no longer changes it.
   const calLine=`Watch check: counting ${Math.round(activeMult(t)*100)}% of the Watch's active calories. It stays fixed.`;
