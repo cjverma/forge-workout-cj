@@ -664,6 +664,18 @@ skips it (unless nothing else exists) and orders sessions by week THEN day
 gets `profile.sundayLight` and a SUNDAY LIGHT DAY rule (plan Sunday at 70% of
 the week's average, never progress it, never progress from it).
 
+### The Weighted Glute Bridge is gone from Dec 10 2026 (`to:"ISO"`)
+The user: "replace weighted glute bridge with some other leg exercise and
+block it moving forward". `w4_gb`/`sa4_gb` (Mon/Thu in V7) carry
+`to:"2026-12-10"`: `_stage` drops an exercise ON its `to` date, the reverse of
+`from`, so earlier days keep it. `Single-Leg Leg Curl` (`w4_sllc`/`sa4_sllc`,
+3 x 10-12, same seated curl machine, no spine load) replaces it from the same
+day. `keepRetiredLogged()` in `src/workout.js` keeps a retired exercise on a
+day that already has sets for it. Blocked going forward: `BANNED_EX` in
+`src/plan.js` (weighted/loaded glute bridge, hip thrust, glute drive, glute
+master: the AI plan and the exercise search), a line in `HARD_RULES`, and
+those entries left `EX_DB`. The bodyweight physio bridge is still allowed.
+
 ### Staged introduction (`from:"ISO"`)
 A new movement carries `from:"2026-08-17"` and **does not exist** before that
 date. `_stage()` in `programFor` filters it out, the same way `_sp()` strips

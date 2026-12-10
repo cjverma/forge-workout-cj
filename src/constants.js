@@ -171,9 +171,6 @@ export const EX_DB=[
   {name:"Inner Thigh Machine",cat:"Gym",hint:"25-45 kg",sets:3,reps:15,url:"https://www.youtube.com/results?search_query=hip+adduction+machine+form",cue:"Slow controlled squeeze. Hold briefly at the end.",muscles:["inner thigh","adductors"],tags:["machine","hip","legs","inner thigh","adduction"]},
 
   // ── GLUTES ──
-  {name:"Weighted Glute Bridge",cat:"Gym",hint:"20-40 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=weighted+glute+bridge+form",cue:"Shoulders on the bench, weight on your hips. Stop when your body is level. Don't lock out.",muscles:["glutes","hamstrings"],tags:["glutes","hips","weighted"]},
-  {name:"Hip Thrust Machine",cat:"Gym",hint:"30-60 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hip+thrust+machine+form",cue:"Back braced on the pad. Drive through the heels, stop when the hips are level.",muscles:["glutes","hamstrings"],tags:["machine","glutes","hips"]},
-  {name:"Glute Drive Machine",cat:"Gym",hint:"30-50 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=glute+drive+machine+form",cue:"Seated hip thrust with the spine fully supported. Best glute loading available.",muscles:["glutes"],tags:["machine","glutes"]},
   {name:"Cable Glute Kickback",cat:"Gym",hint:"5-15 kg",sets:3,reps:"12 each side",url:"https://www.youtube.com/results?search_query=cable+glute+kickback+form",cue:"Hold the frame, torso still. Push your heel back without arching your lower back.",muscles:["glutes"],tags:["cable","glutes","unilateral"]},
   {name:"Prone Hip Extension Machine",cat:"Gym",hint:"20-35 kg",sets:3,reps:12,url:"https://www.youtube.com/results?search_query=prone+hip+extension+machine",cue:"Face down and supported. Glutes without any spinal compression.",muscles:["glutes","hamstrings"],tags:["machine","glutes","supported"]},
   {name:"Frog Pump",cat:"Gym",hint:"Bodyweight",sets:3,reps:20,url:"https://www.youtube.com/results?search_query=frog+pump+glute+exercise",cue:"Soles together, knees out. Short range, high reps, pure glute burn.",muscles:["glutes"],tags:["bodyweight","glutes","activation"]},
@@ -267,7 +264,6 @@ export const EX_DB=[
   {name:"Hoist ROC-IT Seated Dip",cat:"Gym",hint:"Level 5-8",sets:3,reps:"10-12",url:"https://www.youtube.com/results?search_query=hoist+roc+it+seated+dip",cue:"Seated, back on the pad, chest up. Press the handles down to a soft lockout, then let them rise under control.",muscles:["triceps","chest","front delt"],tags:["hoist","machine","selectorised","roc-it","seated","dip","triceps","press"]},
   {name:"Hoist Pec Fly / Rear Delt",cat:"Gym",hint:"25-35 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+pec+fly+rear+delt+machine",cue:"Same frame both ways. Chest facing out for flies, facing in for rear delts.",muscles:["chest","rear delt"],tags:["hoist","machine","selectorised","fly","chest","rear delt"]},
   {name:"Hoist Lateral Raise",cat:"Gym",hint:"15-25 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+lateral+raise+machine",cue:"Pads on the forearms. Stop at shoulder height, no higher.",muscles:["side delt"],tags:["hoist","machine","selectorised","lateral","delts"]},
-  {name:"Hoist Glute Master",cat:"Gym",hint:"25-45 kg",sets:3,reps:"12-15",url:"https://www.youtube.com/results?search_query=hoist+glute+master+machine",cue:"Torso braced, drive from the glute. No lower-back arch at the top.",muscles:["glutes","hamstrings"],tags:["hoist","machine","selectorised","glutes","supported"]},
   {name:"Hoist Outer Thigh",cat:"Gym",hint:"25-45 kg",sets:3,reps:15,url:"https://www.youtube.com/results?search_query=hoist+abductor+machine",cue:"Press out slowly and pause at the end.",muscles:["glutes","hip abductors"],tags:["hoist","machine","selectorised","legs","outer thigh","abduction"]},
   {name:"Hoist Inner Thigh",cat:"Gym",hint:"25-45 kg",sets:3,reps:15,url:"https://www.youtube.com/results?search_query=hoist+adductor+machine",cue:"Slow controlled squeeze. Hold briefly at the end.",muscles:["inner thigh","adductors"],tags:["hoist","machine","selectorised","legs","inner thigh","adduction"]},
   {name:"Hoist Seated Calf Raise",cat:"Gym",hint:"25-40 kg",sets:4,reps:"15-20",url:"https://www.youtube.com/results?search_query=hoist+seated+calf+raise+machine",cue:"Full stretch, full contraction. No bouncing out of the bottom.",muscles:["calves"],tags:["hoist","machine","selectorised","calves","legs"]},
@@ -611,7 +607,8 @@ export const PROG_V4={
     {id:"w4_lp",name:"Leg Press Machine",cat:"gym",sets:5,reps:"10-12",hint:"45-62.5 kg",url:"https://www.youtube.com/watch?v=IZxyjW7MPJQ",cue:"Feet high on the plate. Knees to 90 degrees, no deeper. Back flat, push through your heels. Last set: stop one rep before you cannot do another.",muscles:["quads", "glutes", "hamstrings"],rest:90,setsBefore:{until:"2026-11-02",sets:4},before:{until:"2026-11-02",cue:"Feet high on the plate. Knees to 90 degrees, no deeper. Back flat, push through your heels."}},
     {id:"w4_slc",name:"Seated Leg Curl",cat:"gym",sets:4,reps:"12-15",hint:"22.5-30 kg",url:"https://www.youtube.com/watch?v=1Tq3QdYUuHs",cue:"Full range. Lower slowly.",muscles:["hamstrings"],rest:75},
     {id:"w4_le",name:"Leg Extension Machine",cat:"gym",sets:3,reps:"12-15",hint:"22.5-30 kg",url:"https://www.youtube.com/watch?v=YyvSfVjQeL0",cue:"Straighten fully, hold 1 second, lower slowly.",muscles:["quads"],rest:60},
-    {id:"w4_gb",name:"Weighted Glute Bridge",cat:"gym",sets:3,reps:"12-15",hint:"17.5-35 kg",url:"https://www.youtube.com/watch?v=OUgsJ8-Vi0E",cue:"Shoulders on the bench, weight on your hips. Stop when your body is level. Don't lock out.",muscles:["glutes", "hamstrings"],rest:60,from:"2026-08-17"},
+    {id:"w4_gb",name:"Weighted Glute Bridge",cat:"gym",sets:3,reps:"12-15",hint:"17.5-35 kg",url:"https://www.youtube.com/watch?v=OUgsJ8-Vi0E",cue:"Shoulders on the bench, weight on your hips. Stop when your body is level. Don't lock out.",muscles:["glutes", "hamstrings"],rest:60,from:"2026-08-17",to:"2026-12-10"},
+    {id:"w4_sllc",name:"Single-Leg Leg Curl",cat:"gym",sets:3,reps:"10-12",hint:"10-18 kg",url:"https://www.youtube.com/results?search_query=single+leg+seated+leg+curl",cue:"Same seated curl machine, one leg at a time. Back on the pad, slow on the way back. Start with the left leg.",muscles:["hamstrings", "glutes"],rest:60,from:"2026-12-10"},
     {id:"w4_hiab",name:"Outer Thigh Machine",cat:"gym",sets:2,reps:15,hint:"22.5-40 kg",url:"https://www.youtube.com/watch?v=SjEcTMDMIJw",cue:"Press out slowly and pause at the end.",muscles:["glutes", "hip abductors"],rest:60},
     {id:"w4_hiad",name:"Inner Thigh Machine",cat:"gym",sets:2,reps:15,hint:"22.5-40 kg",url:"https://www.youtube.com/results?search_query=hip+adduction+machine+form",cue:"Squeeze in slowly and hold briefly.",muscles:["inner thigh", "adductors"],rest:60},
     {id:"w4_slr",name:"Seated Lateral Raise",cat:"gym",sets:2,reps:15,hint:"5-7 kg",url:"https://www.youtube.com/watch?v=3VcKaXpzqRo",cue:"Keep it light. Raise to shoulder height, lead with your elbows.",muscles:["side delt"],rest:60},
@@ -653,7 +650,8 @@ export const PROG_V4={
     {id:"sa4_lp",name:"Leg Press Machine",cat:"gym",sets:4,reps:15,hint:"45-62.5 kg",url:"https://www.youtube.com/watch?v=IZxyjW7MPJQ",cue:"Lighter, higher reps. Feet high, knees to 90 degrees, no deeper.",muscles:["quads", "glutes", "hamstrings"],rest:75,setsBefore:{until:"2026-11-02",sets:3}},
     {id:"sa4_slc",name:"Seated Leg Curl",cat:"gym",sets:3,reps:15,hint:"22.5-30 kg",url:"https://www.youtube.com/watch?v=1Tq3QdYUuHs",cue:"Full range. Lower slowly.",muscles:["hamstrings"],rest:60},
     {id:"sa4_le",name:"Leg Extension Machine",cat:"gym",sets:2,reps:15,hint:"22.5-30 kg",url:"https://www.youtube.com/watch?v=YyvSfVjQeL0",cue:"Straighten fully, hold 1 second.",muscles:["quads"],rest:60},
-    {id:"sa4_gb",name:"Weighted Glute Bridge",cat:"gym",sets:3,reps:15,hint:"17.5-35 kg",url:"https://www.youtube.com/watch?v=OUgsJ8-Vi0E",cue:"Shoulders on the bench, weight on your hips. Stop when level. Don't lock out.",muscles:["glutes", "hamstrings"],rest:60,from:"2026-08-17"},
+    {id:"sa4_gb",name:"Weighted Glute Bridge",cat:"gym",sets:3,reps:15,hint:"17.5-35 kg",url:"https://www.youtube.com/watch?v=OUgsJ8-Vi0E",cue:"Shoulders on the bench, weight on your hips. Stop when level. Don't lock out.",muscles:["glutes", "hamstrings"],rest:60,from:"2026-08-17",to:"2026-12-10"},
+    {id:"sa4_sllc",name:"Single-Leg Leg Curl",cat:"gym",sets:3,reps:"10-12",hint:"10-18 kg",url:"https://www.youtube.com/results?search_query=single+leg+seated+leg+curl",cue:"Same seated curl machine, one leg at a time. Back on the pad, slow on the way back. Start with the left leg.",muscles:["hamstrings", "glutes"],rest:60,from:"2026-12-10"},
     {id:"sa4_gkb",name:"Cable Glute Kickback",cat:"gym",sets:3,reps:"12 each side",hint:"4-14 kg",url:"https://www.youtube.com/results?search_query=cable+glute+kickback+form",cue:"Hold the frame, torso still. Push your heel back without arching your lower back.",muscles:["glutes"],rest:45,from:"2026-08-17"},
     {id:"sa4_hiab",name:"Outer Thigh Machine",cat:"gym",sets:2,reps:15,hint:"22.5-40 kg",url:"https://www.youtube.com/watch?v=SjEcTMDMIJw",cue:"Press out slowly and pause at the end.",muscles:["glutes", "hip abductors"],rest:60},
     {id:"sa4_hiad",name:"Inner Thigh Machine",cat:"gym",sets:2,reps:15,hint:"22.5-40 kg",url:"https://www.youtube.com/results?search_query=hip+adduction+machine+form",cue:"Squeeze in slowly and hold briefly.",muscles:["inner thigh", "adductors"],rest:60},
@@ -930,19 +928,22 @@ function _stage(p,date){
   const t=date.getTime();
   const before=d=>t<new Date(d+"T00:00:00").getTime();
   const cut=[...new Set(Object.values(p).flatMap(v=>(v.exercises||[]).map(e=>e.from).filter(Boolean)))].filter(before);
+  // to:"ISO" is the reverse: the exercise is retired ON that date (Dec 10
+  // 2026, the Weighted Glute Bridge), so earlier days keep showing it.
+  const gone=[...new Set(Object.values(p).flatMap(v=>(v.exercises||[]).map(e=>e.to).filter(Boolean)))].filter(d=>!before(d));
   // before:{until,...fields}: any field change that takes effect on a date (the
   // 15 -> 35 min incline walk from Oct 16 2026), so past weeks keep theirs.
   // Both may also be a LIST of dated changes (Oct 16 walk 15 -> 35, then
   // Nov 2 35 -> 40): a date takes the earliest entry it falls before.
   const _l=x=>x?(Array.isArray(x)?x:[x]):[];
   const older=[...new Set(Object.values(p).flatMap(v=>(v.exercises||[]).flatMap(e=>[..._l(e.setsBefore),..._l(e.before)].map(b=>b.until)).filter(Boolean)))].filter(before);
-  if(!cut.length&&!older.length)return p;
+  if(!cut.length&&!older.length&&!gone.length)return p;
   const key=p===PROG_V4?"v4":"x";
-  const ck=key+"|"+cut.sort().join(",")+"|s"+older.sort().join(",");
+  const ck=key+"|"+cut.sort().join(",")+"|s"+older.sort().join(",")+"|g"+gone.sort().join(",");
   if(_stCache.has(ck))return _stCache.get(ck);
   const o={};
   for(const[d,v]of Object.entries(p))
-    o[d]={...v,exercises:(v.exercises||[]).filter(e=>!e.from||!cut.includes(e.from))
+    o[d]={...v,exercises:(v.exercises||[]).filter(e=>(!e.from||!cut.includes(e.from))&&(!e.to||!gone.includes(e.to)))
       .map(e=>{const b=_l(e.setsBefore).filter(x=>older.includes(x.until)).sort((x,y)=>x.until<y.until?-1:1)[0];return b?{...e,sets:b.sets}:e;})
       .map(e=>{const b=_l(e.before).filter(x=>older.includes(x.until)).sort((x,y)=>x.until<y.until?-1:1)[0];if(!b)return e;const{until,...f}=b;return{...e,...f};})};
   _stCache.set(ck,o);return o;

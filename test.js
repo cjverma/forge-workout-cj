@@ -1796,7 +1796,8 @@ ok("the longest streak is recomputed in weeks, not accumulated",
   const counts = {};
   for (const d of ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]) {
     const m = day(d);
-    counts[d] = { label: m[1] || "", n: ((m[2] || "").match(/\{id:"/g) || []).length };
+    // Retired entries (to:"…") are history, not part of the plan as it stands.
+    counts[d] = { label: m[1] || "", n: ((m[2] || "").split("\n").filter(l => /\{id:"/.test(l) && !/,to:"/.test(l)).length) };
   }
 
   // Exercise counts straight from the plan as written.
@@ -1807,6 +1808,25 @@ ok("the longest streak is recomputed in weeks, not accumulated",
   const bad = Object.entries(want).filter(([d,n]) => counts[d].n !== n)
     .map(([d,n]) => `${d} ${counts[d].n}!=${n}`);
   ok(`Southpaw day sizes match the plan${bad.length ? " — " + bad.join(", ") : ""}`, bad.length === 0);
+  // Dec 10 2026, the user: "replace weighted glute bridge with some other leg
+  // exercise and block it moving forward". Retired with to:, replaced by a
+  // Single-Leg Leg Curl from the same day, banned for the AI and the search.
+  {
+    const P = await import("./src/constants.js");
+    const at = (iso, d) => P.programFor(new Date(iso + "T00:00:00"))[d].exercises.map(e => e.name);
+    const plan = readFileSync("src/plan.js", "utf8");
+    ok("the Weighted Glute Bridge is retired from Dec 10 2026, replaced by a Single-Leg Leg Curl",
+      at("2026-12-07", "Monday").includes("Weighted Glute Bridge") && at("2026-12-09", "Thursday").includes("Weighted Glute Bridge") &&
+      !at("2026-12-10", "Thursday").includes("Weighted Glute Bridge") && at("2026-12-10", "Thursday").includes("Single-Leg Leg Curl") &&
+      !at("2026-12-14", "Monday").includes("Weighted Glute Bridge") && at("2026-12-14", "Monday").includes("Single-Leg Leg Curl") &&
+      !Object.values(P.programFor(new Date("2027-01-04T00:00:00"))).some(v => v.exercises.some(e => /glute bridge|hip thrust/i.test(e.name) && e.cat === "gym")));
+    ok("loaded glute bridges and hip thrusts are blocked for the AI plan and the exercise search",
+      ["Weighted Glute Bridge", "Barbell Glute Bridge", "Hip Thrust Machine", "Glute Drive Machine", "Hoist Glute Master"].every(n => REAL_IS_BANNED(n)) &&
+      !REAL_IS_BANNED("Glute Bridge") && !REAL_IS_BANNED("Glute Bridge (Modified)") && !REAL_IS_BANNED("Single-Leg Leg Curl") &&
+      /weighted glute bridge, hip thrust/i.test(readFileSync("api/_shared.js", "utf8")) && /weighted\\s\*glute\\s\*bridge/.test(plan));
+    ok("a retired exercise with sets logged that day stays on the card list",
+      /function keepRetiredLogged\(p,d\)/.test(WORKOUT) && /keepRetiredLogged\(flareActive/.test(WORKOUT));
+  }
 
   // Recovery-gap audit (Sep 2026): four exercises were re-hitting a muscle
   // group only 24h after the day that trained it directly, where the
@@ -2397,7 +2417,8 @@ ok("the longest streak is recomputed in weeks, not accumulated",
       const ssKeys = {};
       for (const d of Object.values(REAL_V6)) for (const e of d.exercises) if (e.ss) ssKeys[e.ss] = (ssKeys[e.ss] || 0) + 1;
       ok("PROG_V6 supersets still come in pairs", Object.values(ssKeys).every(n => n === 2));
-      ok("no PROG_V6 exercise is blocked by the spine filter", !v6Names.some(n => REAL_IS_BANNED(n)));
+      // The Weighted Glute Bridge was retired and banned on Dec 10 2026, after V6 ran.
+      ok("no PROG_V6 exercise is blocked by the spine filter", !v6Names.some(n => n !== "Weighted Glute Bridge" && REAL_IS_BANNED(n)));
     }
     ok(`every PROG_V5 id carries its day's prefix${badPrefix.length ? " — " + badPrefix.join(", ") : ""}`, badPrefix.length === 0);
 

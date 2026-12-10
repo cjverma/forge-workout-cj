@@ -396,10 +396,27 @@ function saveNotes(val){
 // browsing to Aug 3 still showed the V3 return block instead of Southpaw.
 // The calendar date of a weekday in the viewed week.
 function dayIso(d){const m=new Date(ctx.viewDate());const dow=(m.getDay()+6)%7;m.setDate(m.getDate()-dow+DAYS.indexOf(d||ctx.cDay));return isoDate(m);}
+// An exercise retired on a date (to:"ISO", the Weighted Glute Bridge on Dec
+// 10 2026) stays on a day that already has sets logged for it, at its old
+// place, so retiring it mid-day never hides work already done.
+function keepRetiredLogged(p,d){
+  if(!p)return p;
+  const sess=ctx.getS().sessions?.[d+"_"+ctx.vwk()];
+  if(!sess)return p;
+  const ids=new Set(p.exercises.map(e=>e.id));
+  const vd=ctx.viewDate(),prev=new Date(vd);prev.setDate(vd.getDate()-7);
+  const old=programFor(prev)[d]?.exercises||[];
+  let exs=null;
+  old.forEach((e,i)=>{
+    if(!e.to||ids.has(e.id)||!(sess[e.id]?.sets||[]).some(s=>s&&(s.done||s.weight||s.reps)))return;
+    exs=exs||[...p.exercises];exs.splice(Math.min(i,exs.length),0,e);
+  });
+  return exs?{...p,exercises:exs}:p;
+}
 function curProg(day){
   const d=day||ctx.cDay,p0=programFor(ctx.viewDate())[d];
   // Flare mode: today and later only; past days show what was planned then.
-  const p=flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0;
+  const p=keepRetiredLogged(flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0,d);
   // Another week: show the customs actually logged in THAT week, so history
   // stays visible now that customs no longer follow the weekday forever.
   if(!p||!ctx.isPast())return p;
