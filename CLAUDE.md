@@ -824,8 +824,9 @@ rows have no week and have expired. **Any new per-weekday user edit must carry
 a week the same way**; `verify-runtime.mjs` seeds a stale and a current-week
 custom + drop and fails if a stale one applies.
 
-A custom exercise also has a **direct** remove button on its card
-(`removeCustomEx`). Without it the only route was the swap sheet, which needs
+A custom exercise also has a **direct** Remove button on its card
+(`removeCustomEx`), beside Skip and styled like it (Dec 12, the user: the
+header bin "should match skip"). Without it the only route was the swap sheet, which needs
 you to add something first, so anything added by mistake was stranded on that
 day permanently.
 

@@ -2686,7 +2686,7 @@ ok("the longest streak is recomputed in weeks, not accumulated",
   // so anything added by mistake was stranded on that day permanently.
   ok("a custom exercise can be removed directly from its card",
     /function removeCustomEx\(day,id\)/.test(WORKOUT) &&
-    /ex\.custom&&!rdOnly\?/.test(WORKOUT) && APP_CSS.includes(".ex-del{"));
+    /ex\.custom&&!rdOnly\?`<button class="skip-btn" onclick="removeCustomEx\(/.test(WORKOUT) && !/class="ex-del"/.test(WORKOUT));
 
   // A twinge count records THAT something happened, not what you were doing or
   // how it felt, and written up days later it is unattributable. Attribution is
