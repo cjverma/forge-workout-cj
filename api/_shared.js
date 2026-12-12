@@ -13,6 +13,7 @@ export const HARD_RULES = [
   "Never prescribe standing loaded exercises — all resistance work must be seated or lying.",
   "Never prescribe axial compression exercises (no load directed through the spine).",
   "Never prescribe stairmaster or step-climbing under load.",
+  "Never prescribe a weighted glute bridge, hip thrust, glute drive or any loaded bridge (removed Dec 10 2026 at the user's request); the bodyweight physio bridge is fine.",
   // Session structure
   "Always begin every gym session with stationary bike (minimum 15 minutes) — hip flexion decompresses the spine before any loading.",
   "Always end gym sessions with easy treadmill walking at low incline — no running.",

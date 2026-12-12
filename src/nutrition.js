@@ -561,11 +561,14 @@ function weekCompliance(p,weekStartIso,endIso){
   // but not on target.
   const foodDays=finished.filter(d=>{const k=kcalOf(d);return k>0&&k<=eatKcalFor(phaseFor(d)||p,d);}).length;
   const weighDays=finished.filter(d=>ws[d]!=null).length;
-  // Watch active target, clamped for scoring: eating LESS never lowers the
-  // bar, and a day with nothing logged fails instead of being skipped.
+  // Watch active target: the SAME re-solved target the day's Food card shows
+  // (Dec 12, the user: Tue read "Active target met: 1,597 of 1,587" on the
+  // card but missed here, which clamped so eating less never lowered the
+  // bar). Eating under budget lowers it, over raises it; with no food logged
+  // the planned target stands, and a day with no active logged fails.
   const activeDays=finished.filter(d=>{
-    const ph=phaseFor(d)||p;
-    const tgt=Math.max(0,Math.round(phaseActiveTarget(ph,d)+Math.max(0,kcalOf(d)-eatKcalFor(ph,d))/activeMult(d)));
+    const ph=phaseFor(d)||p,k=kcalOf(d);
+    const tgt=Math.max(0,Math.round(phaseActiveTarget(ph,d)+(k>0?(k-eatKcalFor(ph,d))/activeMult(d):0)));
     const a=Number(nd(d).active)||0;
     return a>0&&a>=tgt;
   }).length;

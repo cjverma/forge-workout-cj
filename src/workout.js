@@ -396,10 +396,27 @@ function saveNotes(val){
 // browsing to Aug 3 still showed the V3 return block instead of Southpaw.
 // The calendar date of a weekday in the viewed week.
 function dayIso(d){const m=new Date(ctx.viewDate());const dow=(m.getDay()+6)%7;m.setDate(m.getDate()-dow+DAYS.indexOf(d||ctx.cDay));return isoDate(m);}
+// An exercise retired on a date (to:"ISO", the Weighted Glute Bridge on Dec
+// 10 2026) stays on a day that already has sets logged for it, at its old
+// place, so retiring it mid-day never hides work already done.
+function keepRetiredLogged(p,d){
+  if(!p)return p;
+  const sess=ctx.getS().sessions?.[d+"_"+ctx.vwk()];
+  if(!sess)return p;
+  const ids=new Set(p.exercises.map(e=>e.id));
+  const vd=ctx.viewDate(),prev=new Date(vd);prev.setDate(vd.getDate()-7);
+  const old=programFor(prev)[d]?.exercises||[];
+  let exs=null;
+  old.forEach((e,i)=>{
+    if(!e.to||ids.has(e.id)||!(sess[e.id]?.sets||[]).some(s=>s&&(s.done||s.weight||s.reps)))return;
+    exs=exs||[...p.exercises];exs.splice(Math.min(i,exs.length),0,e);
+  });
+  return exs?{...p,exercises:exs}:p;
+}
 function curProg(day){
   const d=day||ctx.cDay,p0=programFor(ctx.viewDate())[d];
   // Flare mode: today and later only; past days show what was planned then.
-  const p=flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0;
+  const p=keepRetiredLogged(flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0,d);
   // Another week: show the customs actually logged in THAT week, so history
   // stays visible now that customs no longer follow the weekday forever.
   if(!p||!ctx.isPast())return p;
@@ -749,7 +766,7 @@ function card(ex,sess,key,rdOnly=false){
   if(ex.cat==="cardio"){
     const cardioEvt=rdOnly?'':` onclick="toggleCardio('${key}','${ex.id}')"`;
     body=`${demo}<div class="cue-box">${cue}</div>
-    <div class="action-row"><a class="watch-chip" href="${url}" target="_blank">Watch form</a>${!isDone&&!isSkip&&!rdOnly?`<button class="skip-btn" onclick="skipEx('${key}','${ex.id}')">Skip</button>`:""}</div>
+    <div class="action-row"><a class="watch-chip" href="${url}" target="_blank">Watch form</a>${!isDone&&!isSkip&&!rdOnly?`<button class="skip-btn" onclick="skipEx('${key}','${ex.id}')">Skip</button>`:""}${ex.custom&&!rdOnly?`<button class="skip-btn" onclick="removeCustomEx('${key.split("_")[0]}','${ex.id}')" aria-label="Remove ${esc(ex.name)}">Remove</button>`:""}</div>
     <div class="sets-wrap"><div class="cardio-row ${isDone?"done":""}"${rdOnly?' style="cursor:default"':""}${cardioEvt}><div class="cardio-dur">${reps}</div><div class="cardio-chk">${isDone?"✓":"○"}</div></div></div>`;
   } else {
     const cnt=setCount(ex,ed);
@@ -781,7 +798,7 @@ function card(ex,sess,key,rdOnly=false){
       </div>${_hModel?`<div class="hoist-eq" id="he-${ex.id}-${i}">${esc(hoistEqText(_hModel,_hTbl,weightVal))}</div>`:""}<div id="pr-hint-${ex.id}-${i}" style="font-size:10px;min-height:14px;margin:-4px 0 4px;padding-right:4px;text-align:right;transition:color .2s"></div>`;
     }
     body=`${demo}<div class="cue-box">${cue}</div>
-    <div class="action-row"><a class="watch-chip" href="${url}" target="_blank">Watch form</a>${!isDone&&!isSkip&&!rdOnly?`<button class="skip-btn" onclick="skipEx('${key}','${ex.id}')">Skip</button>`:""}</div>
+    <div class="action-row"><a class="watch-chip" href="${url}" target="_blank">Watch form</a>${!isDone&&!isSkip&&!rdOnly?`<button class="skip-btn" onclick="skipEx('${key}','${ex.id}')">Skip</button>`:""}${ex.custom&&!rdOnly?`<button class="skip-btn" onclick="removeCustomEx('${key.split("_")[0]}','${ex.id}')" aria-label="Remove ${esc(ex.name)}">Remove</button>`:""}</div>
     <div class="sets-wrap">${rows}${!rdOnly?`<button class="add-set-btn" onclick="addSet('${key}','${ex.id}')">Add Set</button>`:""}</div>`;
   }
 
@@ -789,7 +806,7 @@ function card(ex,sess,key,rdOnly=false){
     <div class="ex-top" onclick="expand('${ex.id}')">
       <div class="ex-icon ${iconCls}">${icon(iconCls)}</div>
       <div class="ex-info"><div class="ex-name">${name}</div><div class="ex-meta">${esc([/^Warm-Up · /.test(ex.name)?"Warm-up":"",sLbl,ex.ss?"superset":"",isSkip?"skipped":""].filter(Boolean).join(", "))}</div>${olBadge}${ghostHtml}${(()=>{const pr=bestPR(ex.id);if(!pr)return"";const u=exUnit==="lbs"?"lb":"kg",w=inUnit(pr.weight,exUnit),e=inUnit(pr.est,exUnit);return`<div class="pr-badge">Best ${w} ${u} × ${pr.reps}, est. max ${Math.round(e)} ${u}${rdOnly?"":` <button class="pr-remove" onclick="event.stopPropagation();removeBest('${key}','${ex.id}')">Remove</button>`}</div>`;})()}</div>
-      <div class="ex-right"><span class="ex-hint">${_hLvl?esc(`Level ${_hLvl} × ${target.r}`):target?esc(`${target.w} ${_tUnit} × ${target.r}`):esc(ex.hint||"")}</span>${ex.custom&&!rdOnly?`<button class="ex-del" onclick="event.stopPropagation();removeCustomEx('${key.split("_")[0]}','${ex.id}')" title="Remove this exercise" aria-label="Remove ${esc(ex.name)}">${icon("trash",15)}</button>`:""}${isDone?'<span class="ex-done" aria-label="Done"></span>':""}<div class="ex-chev" id="chev-${ex.id}"><svg class="chev-svg" viewBox="0 0 8 14" width="8" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg></div></div>
+      <div class="ex-right"><span class="ex-hint">${_hLvl?esc(`Level ${_hLvl} × ${target.r}`):target?esc(`${target.w} ${_tUnit} × ${target.r}`):esc(ex.hint||"")}</span>${isDone?'<span class="ex-done" aria-label="Done"></span>':""}<div class="ex-chev" id="chev-${ex.id}"><svg class="chev-svg" viewBox="0 0 8 14" width="8" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg></div></div>
     </div>
     <div class="sets-body" id="sb-${ex.id}">${body}</div>
   </div>`;
@@ -2011,7 +2028,12 @@ function removeBest(key,exId){
       const touched=[];
       for(const[k,sess]of Object.entries(S.sessions||{})){if(!sess||typeof sess!=="object")continue;
         for(const[id,ed]of Object.entries(sess)){if(!ed||typeof ed!=="object"||id.startsWith("_")||canonicalId(id)!==cid)continue;
-          (ed.sets||[]).forEach(st=>{if(st&&st.done&&!st.noPR&&toKg(st.weight,ed.unit)===Number(pr.weight)&&Number(st.reps)===Number(pr.reps)){st.noPR=true;touched.push([k,id]);}});}}
+          // Every set at or above the removed best (within rounding: a stored
+          // best is rounded, the set may not be) stops counting. Exact equality
+          // missed a set off by 0.1 kg, and recoverPRFromLog then put the very
+          // same best straight back (Dec 12, the shoulder press).
+          (ed.sets||[]).forEach(st=>{if(!st||!st.done||st.noPR||!st.weight||!st.reps)return;const w=toKg(st.weight,ed.unit),r=Number(st.reps);
+            if(w&&r&&r<=30&&epley1RM(w,r)>=Number(pr.est)-0.5){st.noPR=true;touched.push([k,id]);}});}}
       touched.forEach(([k,id])=>queueSession(k,id));
       const list=S.prs?.[cid]||[];
       for(const e of list.filter(e=>Number(e.est)>=Number(pr.est)))queueMutation("pr_delete",{exerciseId:cid,date:e.date,est:e.est});

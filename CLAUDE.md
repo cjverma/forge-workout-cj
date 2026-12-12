@@ -516,7 +516,7 @@ deficit maths:
 | Workouts | 25% | `min(trained,5)` vs planned days possible so far; never over 100 |
 | Weight vs line | 25% | 0.5 kg deadband, then -25/kg; capped at 100 when ahead |
 | Weigh-ins | 10% | 5 of 7 days (Nov 18): two misses a week free, then -20 per miss |
-| Watch active | 10% | finished days at or over the target, clamped `+max(0,eaten-eatKcal)/ACTIVE_MULT` |
+| Watch active | 10% | finished days at or over the Food card's re-solved target, `+(eaten-eatKcal)/activeMult` (eating under lowers it; Dec 12, it used to clamp, so a day the card called met scored missed) |
 
 - **The week's goals** (Nov 18, the user): food at or under target 7 of 7 days,
   Watch active target met 7 of 7, Watch active logged 7 of 7, weigh-ins 5 of 7
@@ -663,6 +663,18 @@ skips it (unless nothing else exists) and orders sessions by week THEN day
 (two sessions in one week used to tie, first read won). The weekly AI plan
 gets `profile.sundayLight` and a SUNDAY LIGHT DAY rule (plan Sunday at 70% of
 the week's average, never progress it, never progress from it).
+
+### The Weighted Glute Bridge is gone from Dec 10 2026 (`to:"ISO"`)
+The user: "replace weighted glute bridge with some other leg exercise and
+block it moving forward". `w4_gb`/`sa4_gb` (Mon/Thu in V7) carry
+`to:"2026-12-10"`: `_stage` drops an exercise ON its `to` date, the reverse of
+`from`, so earlier days keep it. `Single-Leg Leg Curl` (`w4_sllc`/`sa4_sllc`,
+3 x 10-12, same seated curl machine, no spine load) replaces it from the same
+day. `keepRetiredLogged()` in `src/workout.js` keeps a retired exercise on a
+day that already has sets for it. Blocked going forward: `BANNED_EX` in
+`src/plan.js` (weighted/loaded glute bridge, hip thrust, glute drive, glute
+master: the AI plan and the exercise search), a line in `HARD_RULES`, and
+those entries left `EX_DB`. The bodyweight physio bridge is still allowed.
 
 ### Staged introduction (`from:"ISO"`)
 A new movement carries `from:"2026-08-17"` and **does not exist** before that
@@ -812,8 +824,9 @@ rows have no week and have expired. **Any new per-weekday user edit must carry
 a week the same way**; `verify-runtime.mjs` seeds a stale and a current-week
 custom + drop and fails if a stale one applies.
 
-A custom exercise also has a **direct** remove button on its card
-(`removeCustomEx`). Without it the only route was the swap sheet, which needs
+A custom exercise also has a **direct** Remove button on its card
+(`removeCustomEx`), beside Skip and styled like it (Dec 12, the user: the
+header bin "should match skip"). Without it the only route was the swap sheet, which needs
 you to add something first, so anything added by mistake was stranded on that
 day permanently.
 

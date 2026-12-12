@@ -28,7 +28,11 @@ export const BANNED_EX = [
   /\bsquat\b/i, /deadlift/i, /good\s*morning/i, /\blunge/i, /split\s*squat/i,
   /step[\s-]?up/i, /stair/i, /box\s*jump/i, /\bjump/i, /burpee/i,
   /\bstanding\b/i, /upright\s*row/i, /barbell\s*row/i, /bent[\s-]?over/i,
-  /\bclean\b/i, /snatch/i, /thruster/i, /farmer/i, /\bcarr(y|ies)\b/i, /\brunning?\b/i
+  /\bclean\b/i, /snatch/i, /thruster/i, /farmer/i, /\bcarr(y|ies)\b/i, /\brunning?\b/i,
+  // Dec 10 2026, the user: "replace weighted glute bridge ... and block it
+  // moving forward". Load on the hips with the back on a bench; the machine
+  // hip thrusts are the same movement. The bodyweight physio bridge stays.
+  /weighted\s*glute\s*bridge/i, /(barbell|loaded|dumbbell|db)\s*glute\s*bridge/i, /hip\s*thrust/i, /glute\s*drive/i, /glute\s*master/i
 ];
 export function isBannedExercise(name) {
   const n = String(name || "");
