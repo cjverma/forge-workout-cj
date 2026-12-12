@@ -516,7 +516,7 @@ deficit maths:
 | Workouts | 25% | `min(trained,5)` vs planned days possible so far; never over 100 |
 | Weight vs line | 25% | 0.5 kg deadband, then -25/kg; capped at 100 when ahead |
 | Weigh-ins | 10% | 5 of 7 days (Nov 18): two misses a week free, then -20 per miss |
-| Watch active | 10% | finished days at or over the target, clamped `+max(0,eaten-eatKcal)/ACTIVE_MULT` |
+| Watch active | 10% | finished days at or over the Food card's re-solved target, `+(eaten-eatKcal)/activeMult` (eating under lowers it; Dec 12, it used to clamp, so a day the card called met scored missed) |
 
 - **The week's goals** (Nov 18, the user): food at or under target 7 of 7 days,
   Watch active target met 7 of 7, Watch active logged 7 of 7, weigh-ins 5 of 7

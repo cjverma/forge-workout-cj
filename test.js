@@ -570,7 +570,8 @@ ok("compliance weights are food 30 / workouts 25 / weight 25 / weigh-ins 10 / ac
   ok("a day with no food and no active logged fails food and active (never a free pass)",
     (() => { const c = mk(fasted)(P, "2026-11-02", "2026-11-07"); return c.food === 0 && c.active === 0; })());
   const under = { nutrition: { days: Object.fromEntries(wk.map((d) => [d, day(1000, 700)])), weights: {} } };
-  ok("eating under target never lowers the active bar (700 < 800 still fails)", mk(under)(P, "2026-11-02", "2026-11-07").active === 0);
+  // Dec 12: eating under lowers the bar, the same target the Food card shows.
+  ok("eating under target lowers the active bar like the Food card (700 vs 800 planned, 500 kcal under: met)", mk(under)(P, "2026-11-02", "2026-11-07").active === 100);
   const mon = mk({ nutrition: { days: {}, weights: {} } }, { today: "2026-11-02" })(P, "2026-11-02", "2026-11-02");
   ok("Monday morning with nothing yet: overall is null (not 0, not NaN)", mon.overall === null && mon.workouts === null);
   const noScale = mk({ nutrition: { days: Object.fromEntries(wk.map((d) => [d, day(1400, 900)])), weights: {} } }, { trained: wk })(P, "2026-11-02", "2026-11-07");
@@ -1808,6 +1809,13 @@ ok("the longest streak is recomputed in weeks, not accumulated",
   const bad = Object.entries(want).filter(([d,n]) => counts[d].n !== n)
     .map(([d,n]) => `${d} ${counts[d].n}!=${n}`);
   ok(`Southpaw day sizes match the plan${bad.length ? " — " + bad.join(", ") : ""}`, bad.length === 0);
+  // Dec 12 2026: the week's Watch active score uses the Food card's target.
+  {
+    const NUT = readFileSync("src/nutrition.js", "utf8");
+    ok("the weekly Watch active score uses the Food card's re-solved target (eating under lowers it)",
+      /phaseActiveTarget\(ph,d\)\+\(k>0\?\(k-eatKcalFor\(ph,d\)\)\/activeMult\(d\):0\)/.test(NUT) &&
+      !/Math\.max\(0,kcalOf\(d\)-eatKcalFor/.test(NUT));
+  }
   // Dec 10 2026, the user: "replace weighted glute bridge with some other leg
   // exercise and block it moving forward". Retired with to:, replaced by a
   // Single-Leg Leg Curl from the same day, banned for the AI and the search.
