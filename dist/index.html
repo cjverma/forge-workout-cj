@@ -6201,7 +6201,12 @@ function removeBest(key,exId){
       const touched=[];
       for(const[k,sess]of Object.entries(S.sessions||{})){if(!sess||typeof sess!=="object")continue;
         for(const[id,ed]of Object.entries(sess)){if(!ed||typeof ed!=="object"||id.startsWith("_")||canonicalId(id)!==cid)continue;
-          (ed.sets||[]).forEach(st=>{if(st&&st.done&&!st.noPR&&toKg(st.weight,ed.unit)===Number(pr.weight)&&Number(st.reps)===Number(pr.reps)){st.noPR=true;touched.push([k,id]);}});}}
+          // Every set at or above the removed best (within rounding: a stored
+          // best is rounded, the set may not be) stops counting. Exact equality
+          // missed a set off by 0.1 kg, and recoverPRFromLog then put the very
+          // same best straight back (Dec 12, the shoulder press).
+          (ed.sets||[]).forEach(st=>{if(!st||!st.done||st.noPR||!st.weight||!st.reps)return;const w=toKg(st.weight,ed.unit),r=Number(st.reps);
+            if(w&&r&&r<=30&&epley1RM(w,r)>=Number(pr.est)-0.5){st.noPR=true;touched.push([k,id]);}});}}
       touched.forEach(([k,id])=>queueSession(k,id));
       const list=S.prs?.[cid]||[];
       for(const e of list.filter(e=>Number(e.est)>=Number(pr.est)))queueMutation("pr_delete",{exerciseId:cid,date:e.date,est:e.est});
