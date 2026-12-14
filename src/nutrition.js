@@ -1122,9 +1122,9 @@ async function askFood(){
   const out=document.getElementById("foodOut");
   if(out){out.className="ai-out show";out.innerHTML='<span class="spin"></span>Estimating...';}
   try{
-    const r=await fetchT(API_CFG.baseUrl+"/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({text:txt})},60000);
-    const d=await r.json();
-    if(!r.ok||d.error)throw new Error(d.error||"error");
+    const r=await fetchT(API_CFG.baseUrl+"/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({text:txt})},100000);
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;throw er;}
     const arr=Array.isArray(d.items)?d.items:(d.name?[d]:[]);
     if(!arr.length)throw new Error("empty");
     const mealName=(document.getElementById("foodMealName")?.value||"").trim().slice(0,60);
@@ -1143,8 +1143,19 @@ async function askFood(){
     if(out)out.className="ai-out";
     _foodChatOpen=false;_foodDraftText="";_foodDraftMealName="";renderNutrition();
   }catch(e){
-    if(out){out.className="ai-out show";out.textContent="Could not estimate, try again or be more specific.";}
+    // Every failure used to read "Could not estimate", so a timeout or a
+    // server error looked like the meal was the problem. Say which it was.
+    if(out){out.className="ai-out show";out.textContent=foodEstimateError(e);}
   }
+}
+function foodEstimateError(e){
+  if(e?.name==="AbortError")return"The estimate took too long. Tap Estimate again.";
+  if(e?.status===429)return"Too many estimates in the last 10 minutes. Try again in a few minutes.";
+  if(e?.status===401||e?.status===403)return"The app is not signed in to the server. Reopen Forge and try again.";
+  if(e?.status===422)return"No food found in that. Describe what you ate, for example 2 eggs on toast.";
+  if(e?.status>=500)return"The AI service failed this time. Tap Estimate again.";
+  if(e instanceof TypeError)return"No connection. Try again when you are online.";
+  return"Could not estimate, try again or be more specific.";
 }
 function dropPending(id){
   if(!Array.isArray(_pendingFood))return;
