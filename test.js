@@ -2357,7 +2357,14 @@ ok("the longest streak is recomputed in weeks, not accumulated",
           !/name what went well, what didn't/.test(pr.system));
         {
           const WR = readFileSync("api/_weeklyReport.js", "utf8");
-          ok("0.2 kg off the line is ON plan in the email (good tone, not orange), the app's 0.5 kg deadband",
+          {
+          const EM2 = readFileSync("api/cron-weekly-email.js", "utf8"), ST2 = readFileSync("src/settings.js", "utf8");
+          const t0 = "2026-12-16", dow = (new Date(t0 + "T12:00:00Z").getUTCDay() + 6) % 7;
+          ok("'Email last week's report' resends the last COMPLETE week from any day (Dec 14: 'recreate email for last week')",
+            /req\.query && req\.query\.week\) === "last"/.test(EM2) && /buildWeeklyReport\(\{ state: S, coach, now \}\)/.test(EM2) &&
+            /cron-weekly-email\?week=last/.test(ST2) && /onclick="emailWeekReport\(\)"/.test(ST2) && dow === 2);
+        }
+        ok("0.2 kg off the line is ON plan in the email (good tone, not orange), the app's 0.5 kg deadband",
             /else if \(vs\.diff > -0\.5\) \{ verdict = `On plan for \$\{target\} kg, /.test(WR) && /tone = "good"; \}\n  else if \(vs\.diff > -1\)/.test(WR));
         }
         const coach = parseCoach('```json\n{"headline":"Strong week — keep it going","diet":"Calories held.","training":"Five of six done.","nextWeek":["Hit protein","Log Sunday","Walk 35","extra"]}\n```');
@@ -2370,7 +2377,7 @@ ok("the longest streak is recomputed in weeks, not accumulated",
           /Ideal weight on Nov 1/.test(cr.html) && (cr.html.match(/<li /g) || []).length === 3 && !cr.html.includes("—") && /TRAINING\nFive of six done\./.test(cr.text));
         const EM = readFileSync("api/cron-weekly-email.js", "utf8");
         ok("the weekly email sends the report as html + text, with no attachment (user: useless)",
-          /buildWeeklyReport\(\{ state: S, coach \}\)/.test(EM) && /html: rep\.html/.test(EM) && /text: rep\.text/.test(EM) && /subject: rep\.subject/.test(EM) && !/attachments|buildCSV/.test(EM) && !/CSV/.test(rep.html + rep.text));
+          /buildWeeklyReport\(\{ state: S, coach, now \}\)/.test(EM) && /html: rep\.html/.test(EM) && /text: rep\.text/.test(EM) && /subject: rep\.subject/.test(EM) && !/attachments|buildCSV/.test(EM) && !/CSV/.test(rep.html + rep.text));
         ok("the weekly email asks the AI coach, and still sends if that fails",
           /coach = parseCoach\(await callOpenAI\(/.test(EM) && /\} catch \(e\) \{ console\.error\("\[cron-weekly-email\] coach failed/.test(EM));
         ok("the weekly email goes out Monday morning, after the week is complete",

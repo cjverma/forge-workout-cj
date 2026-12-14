@@ -399,6 +399,7 @@ function showExportSheet(){
     <div class="export-sheet-inner">
       <div class="export-sheet-title">Export My Data</div>
       <button class="export-opt" onclick="emailCSV()">${icon("file",18)} Email CSV<span class="export-opt-sub">All data as spreadsheet, opens in Google Sheets</span></button>
+      <button class="export-opt" onclick="emailWeekReport()">${icon("chart",20)} Email last week's report<span class="export-opt-sub">The Monday coach email for the last full week, sent again</span></button>
       <button class="export-opt" onclick="openPDFReport()">${icon("chart",20)} View PDF Report<span class="export-opt-sub">Beautiful report with charts, print or save as PDF</span></button>
       <button class="export-cancel" onclick="document.getElementById('exportSheet').classList.remove('open')">Cancel</button>
     </div>`;
@@ -422,6 +423,15 @@ async function emailCSV(){
   }catch(e){showToast("Email failed. Use backup download.");}
   finally{if(btn){btn.disabled=false;btn.textContent="Email My Data";}}
 }
+async function emailWeekReport(){
+  document.getElementById("exportSheet")?.classList.remove("open");
+  showToast("Writing last week's report…");
+  try{
+    const r=await fetchT(API_CFG.baseUrl+"/api/cron-weekly-email?week=last",{method:"POST",headers:{"Authorization":"Bearer "+API_CFG.token}},60000);
+    showToast(r.ok?"Last week's report is on its way 📧":"The report could not be sent (HTTP "+r.status+"). Try again later.");
+  }catch(e){showToast("The report could not be sent. Check your connection and try again.");}
+}
+window.emailWeekReport=emailWeekReport;
 function buildSVGBarChart(title,data,getVal,getCol,legend,pTarget){
   const vals=data.map(getVal);
   const nonNull=vals.filter(v=>v!=null&&v!==0).map(v=>Math.abs(v));

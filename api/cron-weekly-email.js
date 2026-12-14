@@ -6,6 +6,7 @@
 import { assembleState } from "./state.js";
 import { buildWeeklyReport, coachPrompt, parseCoach } from "./_weeklyReport.js";
 import { callOpenAI } from "./_shared.js";
+import { isoDate, addDaysIso } from "../src/phase.js";
 
 const RECIPIENT = "chiranjay.verma@gmail.com";
 
@@ -40,12 +41,20 @@ export default async function handler(req, res) {
   // The AI coach writes the verdict from the week's numbers. If the model call
   // fails or returns junk, the rule-based verdict still goes out: a Monday
   // email that never arrives is worse than a plainer one.
+  // ?week=last (the app's "Email last week's report"): report on the last
+  // COMPLETE Mon-Sun week whatever day it is, by building as if it were that
+  // week's following Monday. The scheduled Monday send is the same week.
+  let now = new Date();
+  if ((req.query && req.query.week) === "last") {
+    const t = isoDate(now), dow = (new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7;
+    now = new Date(addDaysIso(t, -dow) + "T17:00:00Z");
+  }
   let coach = null;
   try {
-    const { system, user } = coachPrompt(buildWeeklyReport({ state: S }).data);
+    const { system, user } = coachPrompt(buildWeeklyReport({ state: S, now }).data);
     coach = parseCoach(await callOpenAI({ system, user, maxOutputTokens: 700 }));
   } catch (e) { console.error("[cron-weekly-email] coach failed, sending the rule-based report:", e.message); }
-  const rep = buildWeeklyReport({ state: S, coach });
+  const rep = buildWeeklyReport({ state: S, coach, now });
   const date = new Date().toISOString().slice(0, 10);
 
   const r = await fetch("https://api.resend.com/emails", {
