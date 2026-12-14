@@ -378,6 +378,17 @@ by Feb 20, cut at Oct 25, targetKg 128.31, ~2,173/day). `USER` is 95 by Feb
 28 2027 and `api/cron-diet-review.js` GOALS mirrors the phases. Resting burn
 for an unlogged day outside these phases is `restingDefaultFor()` (last 5 logged, else 2,700).
 Phase names never use "·". Don't change the phases or add a goal unasked.
+**Re-planned Dec 14 2026 for 99 kg by Jan 31 2027** (the user: "set it so
+that we hit 99 by end of January"; weigh-in 118.7 that day; picked 1,000 kcal
+food and 95 by Feb 28 kept). `GOAL_CHECKPOINTS` now holds 99 by Jan 31 AND 95
+by Feb 28. Dec 6-13 is HISTORY (`p5h_3b`, targetKg 118.416 keeps ~2,391/day).
+From Dec 14: phase 3 Dec 14-22 (118.7 -> 115, ~3,166/day), 4 Dec 23-Jan 3
+(-> 110, ~3,208), 5 Jan 4-16 (-> 105, ~2,962), 6 Jan 17-31 (-> 99, ~3,080),
+all eating **1,000 every day** (`eatKcal`/`eatKcalRest` 1000 on those rows,
+so the Watch active target is solved against 1,000: ~1,870-2,230 a day);
+phase 7 Feb 1-28 (99 -> 95, ~1,100/day) eats 1,400 again and its active
+target solves to 0. The Dec 6 numbers above are the previous plan. The
+Shock day button still sets 1,200 (higher than 1,000 in these phases).
 **Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
 default unless value received through api is more than 2650";
 `RESTING_CUT_FROM`/`RESTING_CUT_KCAL`, `plannedResting`, `loggedResting` in
