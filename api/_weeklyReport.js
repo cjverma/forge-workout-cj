@@ -14,7 +14,7 @@
 // Every number comes from the SAME engine the app uses (src/phase.js,
 // src/constants.js), so the email can never disagree with the screen.
 import { ctx } from "../src/runtime.js";
-import { PHASES, weekCountFrom, phaseFor, phaseCurveKg, eatKcalFor, dayDeficitCheck, phaseRequiredDeficit, phaseActiveTargets, restingFor, actualDeficit,
+import { PHASES, FAST_FROM, weekCountFrom, phaseFor, phaseCurveKg, eatKcalFor, dayDeficitCheck, phaseRequiredDeficit, phaseActiveTargets, restingFor, actualDeficit,
   weightVsCurve, projectedFinish, proteinTargetG, isRestDay, isoDate, addDaysIso, daysBetween, ACTIVE_MULT } from "../src/phase.js";
 import { programFor, weekKeyOf, DAYS, PR_ALIAS, prSlug, kg1, EX_DB, PROG_V1, PROG_V2, PROG_V3, PROG_V4, PROG_V5, PROG_V6, PROG_V7, SUNDAY_MIX } from "../src/constants.js";
 
@@ -124,7 +124,7 @@ function build(S, now) {
     const nd = S.nutrition.days[d] || {}, items = nd.items || [];
     const kcal = items.reduce((a, i) => a + (i.kcal || 0), 0), prot = items.reduce((a, i) => a + (i.protein || 0), 0);
     const tgt = goal ? phaseActiveTargets(goal, d) : null;
-    return { d, logged: kcal > 0, kcal: r0(kcal), prot: r0(prot), eatTarget: goal ? eatKcalFor(goal, d) : null, active: nd.active || 0, activeTarget: tgt ? (isRestDay(d) ? tgt.rest : tgt.workout) : null,
+    return { d, logged: kcal > 0, kcal: r0(kcal), prot: r0(prot), eatTarget: goal ? eatKcalFor(goal, d) : null, fastDay: d >= FAST_FROM && !!nd.shockProtocol, active: nd.active || 0, activeTarget: tgt ? (isRestDay(d) ? tgt.rest : tgt.workout) : null,
       // Only a COMPLETE day (food, workout on a training day, active, resting)
       // counts toward the week's deficit; the rest would be a guess.
       resting: restingFor(d, nd), deficit: dayDeficitCheck(d, sessionStats(S, [d]).trained > 0).deficit };
@@ -228,7 +228,7 @@ export function coachPrompt(x) {
       days: x.dayRows.map((r) => ({ day: r.day, session: r.label || null, status: r.status, exercisesDone: r.doneEx, exercisesPlanned: r.planned, note: r.note || null, calfTwinges: r.twinges || 0 })),
       prs: x.prs.map((p) => ({ exercise: p.name, weightKg: p.weight, reps: p.reps, gainKgEst1RM: p.gain })) },
   };
-  const system = `You are FORGE's coach writing the user's Monday email about the week that just ended. The user is on an aggressive, self-chosen fat-loss plan (eat 1,200 kcal a day from Dec 14 2026 to Jan 31 2027 for 102 kg by Jan 31, 1,400 before that and in February, most of the deficit from training plus a daily 35-min incline walk) and trains 6 days a week with a history of calf and spine issues.
+  const system = `You are FORGE's coach writing the user's Monday email about the week that just ended. The user is on an aggressive, self-chosen fat-loss plan (eat 1,200 kcal a day from Dec 14 2026 to Jan 31 2027 for 102 kg by Jan 31, then 95 kg by Feb 28 on 1,400, most of the deficit from training plus a daily 40-min incline walk) and trains every day (Sunday is a lighter day) with a history of calf and spine issues. From Dec 14 one day a week is a planned FAST day (perDay fastDay true): 0 kcal on purpose and a lighter session (one set less, 70% loads); never treat its empty food log as unlogged or its lighter weights as a dip.
 Write a VERDICT on how the week went, not a recap of numbers. Be honest and specific like a good coach: name what went well, what didn't, and why it matters for the goal. Use at most two numbers per paragraph, only where they make the point. Session notes and calf twinges are important: mention them if present. If data is missing (unlogged days, no weigh-in), say so plainly rather than guessing.
 Plain sentences. No em dashes, no emoji, no markdown, no headings. Never mention medication.
 Return ONLY JSON: {"headline": one sentence verdict on the whole week (max 14 words), "diet": 2-3 sentences, "training": 2-3 sentences, "nextWeek": [up to 3 short imperative sentences, most important first]}`;

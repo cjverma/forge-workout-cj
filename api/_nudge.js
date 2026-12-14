@@ -29,7 +29,10 @@ export function torontoHour(now = new Date()) {
 export function nudgeFor(state, now = new Date(), slot = "calories") {
   const d = isoDate(now);
   const nd = state?.nutrition?.days?.[d] || {};
-  const food = (nd.items || []).some((i) => Number(i.kcal) > 0);
+  // Dec 14: on the weekly fast day nothing eaten IS on target, so the food
+  // reminders treat the day as logged.
+  const fast = d >= "2026-12-14" && !!nd.shockProtocol;
+  const food = fast || (nd.items || []).some((i) => Number(i.kcal) > 0);
   const active = Number(nd.active) > 0, resting = Number(nd.restingOverride) > 0;
   const weighed = state?.nutrition?.weights?.[d] != null;
   const dt = new Date(d + "T12:00:00");

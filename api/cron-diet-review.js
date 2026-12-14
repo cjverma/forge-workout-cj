@@ -16,7 +16,7 @@ import { kg1 } from "../src/constants.js";
 const GOALS = {
   targetKg: 95,
   goalDate: "2027-02-28",
-  phase: "Reset Oct 27 2026 at 130 kg into seven 5 kg phases to the HARD goal of 95 kg by Feb 28 2027 (130->125 by Nov 12 at ~2,265 kcal/day, ->120 by Nov 30 at ~2,139). Re-planned Dec 6 2026 from 120.9 kg (~2,391/day Dec 6-13). Re-planned again Dec 14 2026 from 118.7 kg with a second HARD goal of 102 kg by Jan 31 2027 (the user's request): ->115 by Dec 24, ->110 Jan 8, ->105 Jan 22, ->102 Jan 31, ~2,624 kcal/day on average (2,567-2,750 by phase; ~2.4 kg/week), then ->95 by Feb 28 at ~1,925/day. Eat 1,200 kcal EVERY day from Dec 14 to Jan 31 (1,400 Mon-Sat from Nov 18 2026, 1,500 before; 1,200 on Sundays until Dec 6; 1,400 again in February), protein 144 g a day (1.8 g per kg of the eventual 80 kg goal). Resting burn is planned at a fixed 2,700, 2,650 from Dec 8 2026, when a logged Watch resting value counts only above 2,650 (the user does not trust the Watch estimate). Most of the deficit comes from activity: ~1,600-1,860 Watch active kcal EVERY day Dec 14 to Jan 31 (~1,110 in February) (~1,773 Dec 8-13; Sunday is a training day for targets from Dec 6); before Dec 6 it was ~1,300-1,394 Mon-Sat and ~560-600 on Sunday; training got harder from Nov 2 (more sets on the main lifts, bike 20 min, incline walk 40 min). The user scores each week on five habits: food logged and at or under the day's target (30%), 5 workouts a week (25%), weight at or under the plan line (25%), weigh-ins on 5 of 7 days (10%), the Watch active target (10%). Active-calorie targets are DYNAMIC, solved daily from the required deficit and the live resting burn.",
+  phase: "Reset Oct 27 2026 at 130 kg into seven 5 kg phases to the HARD goal of 95 kg by Feb 28 2027 (130->125 by Nov 12 at ~2,265 kcal/day, ->120 by Nov 30 at ~2,139). Re-planned Dec 6 2026 from 120.9 kg (~2,391/day Dec 6-13). Re-planned again Dec 14 2026 from 118.7 kg with a second HARD goal of 102 kg by Jan 31 2027 (the user's request): ->115 by Dec 24, ->110 Jan 8, ->105 Jan 22, ->102 Jan 31, ~2,624 kcal/day on average (2,567-2,750 by phase; ~2.4 kg/week), then ->95 by Feb 28 at ~1,925/day. Eat 1,200 kcal EVERY day from Dec 14 to Jan 31 (1,400 Mon-Sat from Nov 18 2026, 1,500 before; 1,200 on Sundays until Dec 6; 1,400 again in February), protein 144 g a day (1.8 g per kg of the eventual 80 kg goal). Resting burn is planned at a fixed 2,700, 2,650 from Dec 8 2026, when a logged Watch resting value counts only above 2,650 (the user does not trust the Watch estimate). Most of the deficit comes from activity: ~1,600-1,860 Watch active kcal EVERY day Dec 14 to Jan 31 (~1,110 in February) (~1,773 Dec 8-13; Sunday is a training day for targets from Dec 6); before Dec 6 it was ~1,300-1,394 Mon-Sat and ~560-600 on Sunday; training got harder from Nov 2 (more sets on the main lifts, bike 20 min, incline walk 40 min). From Dec 14 one day a week is a planned FAST day: 0 kcal food, Watch active target about 0, a lighter gym session. The user scores each week on five habits: food logged and at or under the day's target (30%), 5 workouts a week (25%), weight at or under the plan line (25%), weigh-ins on 5 of 7 days (10%), the Watch active target (10%). Active-calorie targets are DYNAMIC, solved daily from the required deficit and the live resting burn.",
   proteinTargetG: 144,
   fibreTargetG: 38,
   sugarLimitG: 50,
@@ -53,7 +53,10 @@ export function buildPrompt(weekDays, weights) {
   let loggedDays = 0;
   for (const [date, day] of Object.entries(weekDays)) {
     const items = day.items || [];
-    if (!items.length) continue;
+    // Dec 14: the weekly fast day eats 0 on purpose; say so instead of
+    // dropping it as an unlogged day.
+    const fast = date >= "2026-12-14" && !!day.shockProtocol;
+    if (!items.length) { if (fast) dayLines.push(`${date}: planned FAST day, 0 kcal target, nothing eaten (on target)`); continue; }
     loggedDays++;
     const t = { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0, sugar: 0, sodium: 0 };
     const itemLines = items.map(it => {
@@ -61,7 +64,7 @@ export function buildPrompt(weekDays, weights) {
       return `  - ${String(it.name || "item").slice(0, 60)}: ${it.kcal || 0} kcal, P${it.protein || 0} C${it.carbs || 0} F${it.fat || 0}, fibre ${it.fibre || 0}g, sugar ${it.sugar || 0}g, sodium ${it.sodium || 0}mg`;
     });
     for (const k of Object.keys(weekTotals)) weekTotals[k] += t[k];
-    dayLines.push(`${date}${day.active ? ` (active burn logged: ${day.active} kcal)` : ""}:\n${itemLines.join("\n")}\n  Day total: ${t.kcal} kcal, P${t.protein} C${t.carbs} F${t.fat}, fibre ${t.fibre}g, sugar ${t.sugar}g, sodium ${t.sodium}mg`);
+    dayLines.push(`${date}${fast ? " (planned FAST day, 0 kcal target)" : ""}${day.active ? ` (active burn logged: ${day.active} kcal)` : ""}:\n${itemLines.join("\n")}\n  Day total: ${t.kcal} kcal, P${t.protein} C${t.carbs} F${t.fat}, fibre ${t.fibre}g, sugar ${t.sugar}g, sodium ${t.sodium}mg`);
   }
   const avg = k => loggedDays ? Math.round(weekTotals[k] / loggedDays) : 0;
   const weightLines = Object.entries(weights).map(([d, kg]) => `${d}: ${kg} kg`).join(", ") || "none logged this week";

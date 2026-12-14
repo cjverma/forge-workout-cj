@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog, isFastDay, FAST_LOAD, FAST_FROM } from "./phase.js";
+import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog, isFastDay, FAST_LOAD, FAST_FROM, GOAL_CHECKPOINTS } from "./phase.js";
 import { HOIST_MACHINES, HOIST_LB, suggestHoist, hoistLb, hoistLevelFor, hoistBodyKg, hoistTableFor, hoistHasAddOn } from "./hoist.js";
 import { esc, fmtDate, showToast, showToastBig, showMilestone, showCelebration, mdLite, icon } from "./ui.js";
 import { save } from "./state.js";
@@ -1631,7 +1631,7 @@ export function buildDayReviewFacts(date){
   // suggest food from this list (familiar items, already sized to the room).
   status.suggestions=!status.foodOver&&status.kcalRoomLeft>=100&&ctx.foodSuggestions
     ?ctx.foodSuggestions(t,status.kcalRoomLeft,status.proteinLeftG).map(s=>`${s.name} (${s.kcal} kcal, ${s.protein} g protein)`):[];
-  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
+  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,fastDay:isFastDay(t)?"the weekly fast day: 0 kcal food target on purpose, Watch active target about 0, the session is planned lighter (one set less on each lift, 70% of the working weight)":null,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
     workout:{started:!!ctx.workoutOn||!!sess._stopped||exercises.some(e=>e.sets.length||e.done),minutes:sess._duration?Math.round(sess._duration/60):null,
       exercises,prsToday,notes:(sess._notes||"").trim()||null,calfTwinges:(sess._calfTwinges||[]).length},
     food:{items:items.map(i=>`${i.name} (${Math.round(i.kcal||0)} kcal, ${Math.round(i.protein||0)} g protein)`),
@@ -1647,7 +1647,8 @@ async function reviewToday(){
   // The rules come from the user (Oct 28): an over-target day happens; judge
   // it inside the week, never prescribe late-night catch-up cardio, never
   // suggest more food once over, and name the cause with a fix for next time.
-  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: 95 kg by Feb 28 2027 on a weekly deficit plan.
+  const goals=GOAL_CHECKPOINTS.filter(c=>c.by>=facts.date).map(c=>`${c.kg} kg by ${fmtDate(c.by)}`).join(", then ");
+  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Feb 28 2027"} on a weekly deficit plan.
 Facts (all numbers are already worked out, use them as given): ${JSON.stringify(facts)}
 
 Rules:
@@ -1656,7 +1657,8 @@ Rules:
 - ${st.late?`It is late (${st.localTime}). Do NOT set a calorie-burning target for tonight. At most an optional gentle 10 to 20 minute walk. Spread any shortfall over the next few days instead (for example 100 kcal less a day or a slightly longer walk).`:`There is still time today; any activity suggestion must be realistic for the hours left.`}
 - If they went over, name the likely cause (status.biggestItem or the item list) and one specific swap for next time. One short sentence, no guilt, no lecture. Days like this happen.
 - Workout: compare logged sets with lastTimeBest, mention PRs in prsToday only if real, call out skipped or unfinished work and calf twinges. Weights falling set to set mean the first set was too heavy.
-- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
+${facts.fastDay?`- This is the weekly FAST day (facts.fastDay). Never suggest eating anything today, not even protein: the protein gap does not apply. Eating nothing is on target. If they ate, say what it means for the week once, without guilt. Judge the workout against the lighter fast-day plan, never against last time, and never call lower weights or fewer sets a drop. Remind them to drink water and electrolytes, and to stop training if dizzy.
+`:""}- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
 Write three short parts, plain text, no headings, no em dashes:
 1) Workout, one or two sentences.
 2) Food, one or two sentences including what it means for the week.

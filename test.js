@@ -1169,6 +1169,21 @@ ok("no leftover hardcoded 130/143/160/190 protein numbers at the old sites",
     /isFastDay\(dayIso\(d\)\)\?fastDayProg\(p1\):p1/.test(W) && /_sunLight\?SUN_LIGHT_LOAD:_fast\?FAST_LOAD:1/.test(W) &&
     /_flare\|\|_sunLight\|\|_fast\?null:maxRepsOf/.test(W) && /\|\|fastKeys\.has\(key\)/.test(W) && /Fast day: one set less on each lift/.test(W));
 }
+{
+  const W = readFileSync("src/workout.js", "utf8"), CH = readFileSync("src/chat.js", "utf8"), WP = readFileSync("api/weekly-plan.js", "utf8"),
+    WR = readFileSync("api/_weeklyReport.js", "utf8"), DR = readFileSync("api/cron-diet-review.js", "utf8");
+  const h = REAL_PLAN.buildSessionHistory({ nutrition: { days: { "2026-12-16": { shockProtocol: true }, "2026-12-08": { shockProtocol: true } } },
+    sessions: { Wednesday_2026W51: { _notes: "fasted" }, Tuesday_2026W50: { _notes: "x" } } }, new Date(2026, 11, 17, 12), 2);
+  const PL = REAL_PLAN.buildPlanPayload({ sessions: {}, prs: {}, nutrition: { weights: {}, days: {} } }, { now: new Date("2026-12-17T20:00:00") });
+  ok("the AI knows about fast days (Dec 14): the weekly plan history names them (not a shock day before Dec 14), its prompt says never to read them as a dip, and the goal carries 102 by Jan 31",
+    JSON.stringify(h[0].fastDays) === '["Wednesday"]' && !h[1]?.fastDays && /FAST DAYS: the user fasts \(0 kcal\) one day a week/.test(WP) &&
+    PL.profile.fastDay?.load === 0.7 && PL.profile.goal.checkpoints.some((c) => c.kg === 102 && c.by === "2027-01-31"), JSON.stringify({ h0: h[0]?.fastDays, g: PL.profile.goal }));
+  ok("'How was today?', the chat, the weekly email and the diet review are told about the fast day and the current goals",
+    /fastDay:isFastDay\(t\)\?/.test(W) && /This is the weekly FAST day/.test(W) && /Goal: \$\{goals\|\|/.test(W) && !/Goal: 95 kg by Feb 28 2027 on a weekly/.test(W) &&
+    /hardGoals:GOAL_CHECKPOINTS/.test(CH) && /TODAY is the weekly fast day/.test(CH) &&
+    /fastDay: d >= FAST_FROM && !!nd\.shockProtocol/.test(WR) && /planned FAST day \(perDay fastDay true\)/.test(WR) && /daily 40-min incline walk/.test(WR) &&
+    /planned FAST day, 0 kcal target, nothing eaten/.test(DR));
+}
 ok("server diet-review cron mirror re-synced (95 by 2027-02-28, re-planned Dec 14 from 118.7 kg for 102 by Jan 31 at ~2,624/day on 1,200 kcal, Sunday a training day, five habits, protein snapshot)",
   /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-02-28"/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) &&
   /Re-planned again Dec 14 2026 from 118\.7 kg/.test(CRON_SRC) && /102 kg by Jan 31 2027/.test(CRON_SRC) && /~2,624 kcal\/day/.test(CRON_SRC) && /Eat 1,200 kcal EVERY day/.test(CRON_SRC) && /Sunday is a training day/.test(CRON_SRC) && /five habits/.test(CRON_SRC) &&
@@ -2227,6 +2242,9 @@ ok("the longest streak is recomputed in weeks, not accumulated",
           nudgeFor(empty, at("2026-11-03", 19), "workout")?.title === "Workout not started" && nudgeFor(logged, at("2026-11-03", 19), "workout") === null &&
           /active calories and resting calories/.test(nudgeFor({ nutrition: { days: { "2026-11-03": { items: [{ kcal: 600 }] } } } }, at("2026-11-03", 23), "calories")?.body || "") &&
           nudgeFor(logged, at("2026-11-03", 23), "calories") === null);
+        ok("reminders: on the weekly fast day (Dec 14 on) nothing eaten counts as logged, so no food nudge",
+          nudgeFor({ nutrition: { days: { "2026-12-16": { shockProtocol: true } }, weights: {} }, sessions: {} }, at("2026-12-16", 11), "food") === null &&
+          nudgeFor({ nutrition: { days: { "2026-12-10": { shockProtocol: true } }, weights: {} }, sessions: {} }, at("2026-12-10", 11), "food")?.title === "No food logged yet");
         {
           // 8:30 PM: Watch active short of today's target (~1,300 Mon-Sat at 2,700 resting).
           const day = (active) => ({ nutrition: { days: { "2026-11-03": { items: [{ kcal: 1500 }], ...(active != null ? { active } : {}) } }, weights: {} }, sessions: {} });

@@ -402,7 +402,15 @@ The Workout that day (`fastDayProg`, `FAST_LOAD` in `src/workout.js`): one
 set off each lift (min 1), 70% of the working weight (not stacked on a light
 Sunday), no rep-ceiling raise, a banner, and like a light Sunday it is never
 "last time" for a normal day (`fastSessionKeys`). Shock days before Dec 14
-keep their old 1,200 food target.
+keep their old 1,200 food target. **Every AI is told** (Dec 14, the user:
+"fix AI details"): the weekly plan history lists a week's `fastDays` and the
+prompt's FAST DAYS rule says never to read them as a dip (`profile.fastDay`,
+and `profile.goal.checkpoints` carries 102 by Jan 31); "How was today?" gets
+`facts.fastDay` (no food suggestions, judge the lighter plan) and its goal
+line comes from `GOAL_CHECKPOINTS`; the chat context has `hardGoals` and
+`fastDay`; the weekly email's `perDay` has `fastDay`; the diet review lists
+an empty fast day as "planned FAST day"; the 11 AM / 11:30 PM food reminders
+treat a fast day as logged.
 
 **Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
 default unless value received through api is more than 2650";
