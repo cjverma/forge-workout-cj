@@ -66,7 +66,14 @@ export default async function handler(req, res) {
       // own rate limit all read "AI service failed" in the app.
       const code = data?.error?.code || data?.error?.type || "";
       const reason = code === "insufficient_quota" ? "credits" : apiRes.status === 401 ? "key" : apiRes.status === 429 ? "busy" : "";
-      if (attempt === 2 || apiRes.status < 500) return res.status(502).json({ error: "AI service error", reason });
+      const detail = String(data?.error?.message || "").slice(0, 300);
+      // OpenAI's rate limit: wait what it asks (at most 8 s) and try once more.
+      if (attempt === 1 && apiRes.status === 429 && reason === "busy") {
+        const wait = Math.min(8, Number(apiRes.headers?.get?.("retry-after")) || 4);
+        await new Promise(r => setTimeout(r, wait * 1000));
+        continue;
+      }
+      if (attempt === 2 || apiRes.status < 500) return res.status(502).json({ error: "AI service error", reason, detail });
       continue;
     }
     const msg = data?.choices?.[0]?.message;

@@ -3,7 +3,7 @@
 // produced even when the app is never opened. Pure functions of the state S:
 // no ctx, no DOM, no localStorage, so they run in Node as well.
 import { programFor, programKeyFor, PROG_NAME, prSlug, PR_ALIAS, kg1, weekKeyOf, GYM, DAYS , flareDay, isSunLight, SUN_LIGHT_LOAD } from "./constants.js";
-import { USER, isoDate } from "./phase.js";
+import { USER, isoDate, GOAL_CHECKPOINTS, FAST_FROM, FAST_LOAD } from "./phase.js";
 
 // Private names: every src file is inlined into ONE script, so these must not
 // collide with workout.js's LB_TO_KG / toKg.
@@ -121,6 +121,11 @@ export function buildSessionHistory(S, now = new Date(), maxWeeks = 4) {
     const weekKey = weekKeyOf(d);
     const weekData = { weekKey, weekLabel: planWeekLabel(weekKey), sessions: {}, sessionDurationMin: {}, sessionNotes: {} };
     let hasData = false;
+    // Fast days (Dec 14): planned one-set-less, 70% sessions done on no food.
+    // Named per week so the AI never reads them as a stall or a failed start.
+    const wkMon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const fastDays = DAYS.filter((day, i) => { const iso = planYmd(new Date(wkMon.getFullYear(), wkMon.getMonth(), wkMon.getDate() + i)); return iso >= FAST_FROM && !!(S.nutrition?.days?.[iso]?.shockProtocol); });
+    if (fastDays.length) weekData.fastDays = fastDays;
     for (const [day, dayData] of Object.entries(prog)) {
       const sessData = (S.sessions || {})[day + "_" + weekKey];
       if (!sessData) continue;
@@ -220,7 +225,10 @@ export function buildPlanPayload(S, { now = new Date(), canonicalId } = {}) {
       equipment: GYM, program: buildProgramMeta(planMon), currentPlan: snap,
       prs: buildPRRecords(S, planMon, todayIso, canonicalId), approvedExercises: buildApprovedExercises(planMon),
       weightLog: Object.keys(ws).sort().slice(-8).map(d => ({ date: d, kg: ws[d] })),
-      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate) }
+      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate), checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
+      // Dec 14: one fast day a week, picked on the day in the app, which then
+      // lightens that day's session itself (one set less, 70% loads).
+      fastDay: { perWeek: 1, food: 0, setsLess: 1, load: FAST_LOAD }
     }
   };
 }

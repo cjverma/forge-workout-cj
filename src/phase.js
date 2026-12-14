@@ -33,7 +33,7 @@ export function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-US
 // on phaseActiveTarget below.
 // The user's hard goals. The phases above are the steps; these are what the
 // card and the AI review hold every phase to.
-export const GOAL_CHECKPOINTS=[{kg:95,by:"2027-02-28"}];
+export const GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
 export const PHASES=[
   {id:"phase_1",version:2,strategy:"fat_loss",curve:"front_loaded",
    start:"2026-07-28",plannedEnd:"2026-09-07",startKg:140,targetKg:128,
@@ -88,19 +88,30 @@ export const PHASES=[
   // 2,265-2,406 a day; the two 17-day phases are the last two, when a lower
   // body weight burns less at rest. Food is unchanged (1,400 Mon-Sat, 1,200
   // Sunday): the extra deficit comes from the Watch active targets.
+  // Dec 14 (user): first asked for 99 kg by Jan 31 (~3,100/day on 1,000 kcal);
+  // after seeing what it takes, "lets do 102 kg": 102 by Jan 31 from 118.7 kg
+  // that day, food 1,200 a day until then, 95 by Feb 28 kept. Phase 3 as
+  // planned on Dec 6 is HISTORY, cut at Dec 13 (p5h_3b; targetKg 118.416
+  // keeps those eight days at their real ~2,391/day). From Dec 14: 118.7 ->
+  // 102 in the 49 days to Jan 31, ~2,624 kcal/day on average, round targets
+  // 115/110/105/102 with days in proportion to the kilos (11/15/14/9: phases
+  // 2,567-2,750 a day). At 1,200 kcal food and 2,650 resting that is
+  // ~1,600-1,860 Watch active a day. Phase 7 (Feb 1-28, 102 -> 95, ~1,925 a
+  // day) eats 1,400 again.
   ...[
     [1,"2026-10-27","2026-11-12",130,125,7],
     [2,"2026-11-13","2026-11-30",125,120,7],
     ["h_3","2026-12-01","2026-12-05",120,118.611,7],
-    [3,"2026-12-06","2026-12-24",120.9,115,8],
-    [4,"2026-12-25","2027-01-09",115,110,8],
-    [5,"2027-01-10","2027-01-25",110,105,8],
-    [6,"2027-01-26","2027-02-11",105,100,8],
-    [7,"2027-02-12","2027-02-28",100,95,8],
-  ].map(([n,start,plannedEnd,startKg,targetKg,version])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
-    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:"Phase 3 of 7: 115 kg by Dec 18 (first plan)",
+    ["h_3b","2026-12-06","2026-12-13",120.9,118.416,8],
+    [3,"2026-12-14","2026-12-24",118.7,115,9,1200],
+    [4,"2026-12-25","2027-01-08",115,110,9,1200],
+    [5,"2027-01-09","2027-01-22",110,105,9,1200],
+    [6,"2027-01-23","2027-01-31",105,102,9,1200],
+    [7,"2027-02-01","2027-02-28",102,95,9],
+  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
+    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)",
     ...(typeof n==="number"?{}:{history:true}),
-    version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:1500,eatKcalRest:1200,restingKcal:2700})),
+    version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:eat||1500,eatKcalRest:eat||1200,restingKcal:2700})),
 ];
 // The 5 kg plan's first day (Oct 27, user Oct 28: "plan didn't start from
 // Oct 26, so missing that shouldn't matter"). In the week it starts, days
@@ -195,8 +206,27 @@ export function restDaysPerWeek(dateIso){return dateIso&&dateIso>=SUN_WORKOUT_TA
 // training days (Sunday stays 1,200). eatKcalAvg below is NOT changed: it is
 // what the Watch active target is solved from, so the active targets stay
 // exactly where they were and the extra 100 kcal is extra deficit.
+// Fast day (Dec 14 2026, the user: "for fast days, lower workout requirement
+// too. Once a week lets do fasting"). The old shock-day switch
+// (nutrition.days[d].shockProtocol, synced as nutrition_day_meta.shock) marks
+// it; from FAST_FROM a marked day eats 0 and the Watch active target is solved
+// against 0 food, so the day's planned deficit is unchanged and the target
+// drops to about 0 (skipping 1,200 kcal of food covers it). One a Mon-Sun
+// week (fastDayInWeek). Earlier shock days keep their old 1,200 meaning.
+export const FAST_FROM="2026-12-14",FAST_LOAD=0.7;
+export function isFastDay(dateIso){
+  if(!dateIso||dateIso<FAST_FROM)return false;
+  try{return !!phaseStore()?.nutrition?.days?.[dateIso]?.shockProtocol;}catch(_){return false;}
+}
+// The fast day already used in dateIso's Mon-Sun week, other than dateIso.
+export function fastDayInWeek(dateIso){
+  const dow=(new Date(dateIso+"T12:00:00Z").getUTCDay()+6)%7;
+  for(let i=0;i<7;i++){const d=addDaysIso(dateIso,i-dow);if(d!==dateIso&&isFastDay(d))return d;}
+  return null;
+}
 export const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 export function eatKcalFor(p,dateIso){
+  if(isFastDay(dateIso))return 0;
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
   if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
@@ -264,7 +294,7 @@ export function phaseActiveTargets(p,dateIso){
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
   const resting=restingForPhase(p,dateIso);
-  const blended=Math.max(0,(req-resting+eatKcalAvg(p,dateIso))/activeMult(dateIso));
+  const blended=Math.max(0,(req-resting+(isFastDay(dateIso)?0:eatKcalAvg(p,dateIso)))/activeMult(dateIso));
   // A rest day is 3/7 of a training day: 7 x blended = (7-r) x w + r x 3w/7,
   // so w = 49 x blended / (49 - 4r); r=1 is the old 49/45, r=0 is blended.
   const r=restDaysPerWeek(dateIso);

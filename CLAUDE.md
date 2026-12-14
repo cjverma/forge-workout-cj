@@ -378,6 +378,40 @@ by Feb 20, cut at Oct 25, targetKg 128.31, ~2,173/day). `USER` is 95 by Feb
 28 2027 and `api/cron-diet-review.js` GOALS mirrors the phases. Resting burn
 for an unlogged day outside these phases is `restingDefaultFor()` (last 5 logged, else 2,700).
 Phase names never use "·". Don't change the phases or add a goal unasked.
+**Re-planned Dec 14 2026 for 102 kg by Jan 31 2027** (the user first asked
+for 99 by Jan 31; told it needed ~3,100/day on 1,000 kcal, 1.7x their real
+1.65 kg/week, they chose "lets do 102 kg"; weigh-in 118.7 that day; 95 by
+Feb 28 kept). `GOAL_CHECKPOINTS` holds 102 by Jan 31 AND 95 by Feb 28. Dec
+6-13 is HISTORY (`p5h_3b`, targetKg 118.416 keeps ~2,391/day). From Dec 14:
+phase 3 Dec 14-24 (118.7 -> 115, ~2,590/day), 4 Dec 25-Jan 8 (-> 110,
+~2,567), 5 Jan 9-22 (-> 105, ~2,750), 6 Jan 23-31 (-> 102, ~2,567), all
+eating **1,200 every day** (`eatKcal`/`eatKcalRest` 1200 on those rows, so
+the Watch active target is solved against 1,200: ~1,600-1,860 a day);
+phase 7 Feb 1-28 (102 -> 95, ~1,925/day) eats 1,400 again (~1,110 active).
+The Dec 6 numbers above are the previous plan.
+
+**The weekly fast day (Dec 14 2026)** (the user: "for fast days, lower
+workout requirement too. Once a week lets do fasting"; picked a button, 0
+kcal, keep the day's plan). The old shock-day switch (`shockProtocol`,
+synced as `nutrition_day_meta.shock`) IS the fast day from `FAST_FROM`
+(`isFastDay`/`fastDayInWeek` in `src/phase.js`): food target 0 and the Watch
+active target solved against 0 food (`phaseActiveTargets`), so the day's
+planned deficit holds and the target is about 0. One per Mon-Sun week:
+`toggleShock` refuses a second and the card shows "This week's fast day:".
+The Workout that day (`fastDayProg`, `FAST_LOAD` in `src/workout.js`): one
+set off each lift (min 1), 70% of the working weight (not stacked on a light
+Sunday), no rep-ceiling raise, a banner, and like a light Sunday it is never
+"last time" for a normal day (`fastSessionKeys`). Shock days before Dec 14
+keep their old 1,200 food target. **Every AI is told** (Dec 14, the user:
+"fix AI details"): the weekly plan history lists a week's `fastDays` and the
+prompt's FAST DAYS rule says never to read them as a dip (`profile.fastDay`,
+and `profile.goal.checkpoints` carries 102 by Jan 31); "How was today?" gets
+`facts.fastDay` (no food suggestions, judge the lighter plan) and its goal
+line comes from `GOAL_CHECKPOINTS`; the chat context has `hardGoals` and
+`fastDay`; the weekly email's `perDay` has `fastDay`; the diet review lists
+an empty fast day as "planned FAST day"; the 11 AM / 11:30 PM food reminders
+treat a fast day as logged.
+
 **Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
 default unless value received through api is more than 2650";
 `RESTING_CUT_FROM`/`RESTING_CUT_KCAL`, `plannedResting`, `loggedResting` in
@@ -955,7 +989,7 @@ twinges, PRs and the most-eaten foods; `parseCoach` turns the JSON reply into
 `{headline, diet, training, nextWeek[≤3]}` (code fences tolerated, dashes
 normalised). The email is: the coach's headline, ideal (plan line) vs actual
 weight + progress bar (the user asked for it), Diet and Training paragraphs,
-and up to three next-week items. **If the model call fails or returns junk,
+and up to three next-week items. **Tone** (Dec 14, the user: "overly negative for a successful day"; 7 sessions, 0.2 kg off the line, and the headline said training "needs improvement"): the prompt gets `weekResult` (workouts vs 5, weight vs plan, food and protein days) and must start from it: a good week gets a warm headline with no "but", wins first, at most ONE thing to do better, and a "partial" session is not a miss unless under half its exercises were done. Within 0.5 kg of the line is ON plan (good tone, the app's deadband), never orange. **If the model call fails or returns junk,
 the rule-based verdict and focus list go out instead**: a Monday email that
 never arrives is worse than a plainer one. Plain subject (no weight or stats),
 no attachment (the CSV was dropped as useless). Don't grow it back into tables.

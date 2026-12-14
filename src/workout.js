@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog } from "./phase.js";
+import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog, isFastDay, FAST_LOAD, FAST_FROM, GOAL_CHECKPOINTS } from "./phase.js";
 import { HOIST_MACHINES, HOIST_LB, suggestHoist, hoistLb, hoistLevelFor, hoistBodyKg, hoistTableFor, hoistHasAddOn } from "./hoist.js";
 import { esc, fmtDate, showToast, showToastBig, showMilestone, showCelebration, mdLite, icon } from "./ui.js";
 import { save } from "./state.js";
@@ -158,6 +158,13 @@ function hintDisp(hint,unit){
 // (kgSets / weight) plus the unit they were typed in, so callers can show them
 // in whatever unit the box is in now: "Last: 90kg" was 90 lbs shown as kg.
 // Week ordinal (YYYY*100+WW) of the first light Sunday.
+// Session keys (Day_YYYYWnn) of fast days: lighter on purpose (70%), so,
+// like a light Sunday, never "last time" for a normal day.
+function fastSessionKeys(){
+  const days=ctx.getS().nutrition?.days||{},out=new Set();
+  for(const d of Object.keys(days)){if(d<FAST_FROM||!isFastDay(d))continue;const dt=new Date(d+"T12:00:00");out.add(DAYS[(dt.getDay()+6)%7]+"_"+weekKeyOf(dt));}
+  return out;
+}
 const _LIGHT_WK=(()=>{const m=String(weekKeyOf(new Date(SUN_LIGHT_FROM+"T12:00:00"))).match(/(\d{4})W(\d+)/);return m?+m[1]*100+(+m[2]):0;})();
 function lastSessionEx(exId){
   const S=ctx.getS();
@@ -169,7 +176,8 @@ function lastSessionEx(exId){
   // must follow the exercise across that boundary.
   const cid=canonicalId(exId);
   // On a light Sunday itself, the comparison may use other light Sundays.
-  const lightOnSunday=isSunLight(dayIso());
+  const lightOnSunday=isSunLight(dayIso())||isFastDay(dayIso());
+  const fastKeys=fastSessionKeys();
   let bestLight=null;
   for(const[key,data] of Object.entries(sessions)){
     if(key===curKey||!data||typeof data!=="object")continue;
@@ -184,7 +192,7 @@ function lastSessionEx(exId){
     // and the first one read won. A light Sunday (70%, Dec 6) is never "last
     // time" for a normal day: it would pull Monday's target down 30%.
     const ord=(+m[1]*100+(+m[2]))*10+Math.max(0,DAYS.indexOf(key.slice(0,key.indexOf("_"))));
-    const light=key.startsWith("Sunday_")&&_LIGHT_WK&&(+m[1]*100+(+m[2]))>=_LIGHT_WK;
+    const light=(key.startsWith("Sunday_")&&_LIGHT_WK&&(+m[1]*100+(+m[2]))>=_LIGHT_WK)||fastKeys.has(key);
     const cand={ord,sets:doneSets,unit:ed.unit==="lbs"?"lbs":"kg"};
     if(light&&!lightOnSunday){if(!bestLight||ord>bestLight.ord)bestLight=cand;continue;}
     if(!best||ord>best.ord)best=cand;
@@ -413,10 +421,18 @@ function keepRetiredLogged(p,d){
   });
   return exs?{...p,exercises:exs}:p;
 }
+// Fast day (Dec 14, the user: "for fast days, lower workout requirement
+// too"): one set off each lift (never below 1); loads are 70% (FAST_LOAD, in
+// the card). Cardio and warm-ups are unchanged.
+function fastDayProg(day){
+  if(!day||!day.exercises)return day;
+  return{...day,exercises:day.exercises.map(e=>e.cat==="gym"&&!/^Warm-Up/.test(e.name)?{...e,sets:Math.max(1,(e.sets||1)-1)}:e)};
+}
 function curProg(day){
   const d=day||ctx.cDay,p0=programFor(ctx.viewDate())[d];
   // Flare mode: today and later only; past days show what was planned then.
-  const p=keepRetiredLogged(flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0,d);
+  const p1=flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0;
+  const p=keepRetiredLogged(isFastDay(dayIso(d))?fastDayProg(p1):p1,d);
   // Another week: show the customs actually logged in THAT week, so history
   // stays visible now that customs no longer follow the weekday forever.
   if(!p||!ctx.isPast())return p;
@@ -488,6 +504,7 @@ export function renderW(){
     h+=`<div class="past-banner" style="color:var(--amber);border-color:var(--amber)">Next week preview. ${hasPlan?'Plan queued.':'Default program.'}</div>`;
   }
   if(flareActive(S,dayIso())&&!ctx.isPastDay())h+=flareBannerHtml();
+  if(isFastDay(dayIso()))h+=`<div class="physio-banner">Fast day: one set less on each lift, at 70% of your working weight. Sip water between sets and stop if you feel dizzy or light-headed.</div>`;
   h+=`<div class="hero ${heroCls(prog.label)}"${heroStyleAttr(heroCls(prog.label))}>
     <div class="hero-kicker">${esc((()=>{const d=new Date(_vm);d.setDate(d.getDate()+DAYS.indexOf(cDay));return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});})())}</div>
     <div class="hero-title">${esc(prog.label)}</div>${prog.tag?`<div class="hero-tag">${esc(prog.tag)} session</div>`:""}
@@ -734,17 +751,19 @@ function card(ex,sess,key,rdOnly=false){
   const _last=(ex.cat==="gym")?lastSessionEx(ex.id):null;
   const _tUnit=getExUnit(key,ex.id);
   const _flare=flareActive(ctx.getS(),dayIso());
+  const _fast=ex.cat==="gym"&&isFastDay(dayIso());
   // Sunday light day (Dec 6): the base is the AVERAGE of this week's working
   // weights on the card's machine, else the last time; 70% of it.
   const _sunLight=ex.cat==="gym"&&isSunLight(dayIso());
   const _wkDays=_sunLight?weekSessionsEx(ex.id,key,getHoist(key,ex.id)):[];
   const _work0=_wkDays.length?weekAvgWork(_wkDays,targetRepsOf(ex.reps))
-    :_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare||_sunLight?null:maxRepsOf(ex.reps)):null;
+    :_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare||_sunLight||_fast?null:maxRepsOf(ex.reps)):null;
   // Flare mode: 75% of the working weight, never an increase.
   // This week's logged weights already carry any flare reduction, so a light
   // Sunday built from them is 70% alone; the flare cut stacks only on the
   // fallback (no session this week, last time's full weight).
-  const _loadMult=(_flare&&!_wkDays.length?FLARE_LOAD:1)*(_sunLight?SUN_LIGHT_LOAD:1);
+  // A fast day is 70% too; on a light Sunday the two do not stack.
+  const _loadMult=(_flare&&!_wkDays.length?FLARE_LOAD:1)*(_sunLight?SUN_LIGHT_LOAD:_fast?FAST_LOAD:1);
   const _work=_work0&&_loadMult<1?{kg:_work0.kg*_loadMult,reps:_work0.reps,held:false}:_work0;
   const target=_work?{w:_work.held?inUnit(_work.kg,_tUnit):inUnitFloor(_work.kg,_tUnit),r:_work.reps}:null;
   // Hoist: the target as the pin level whose real weight is closest at or under it.
@@ -1105,6 +1124,7 @@ function delSet(key,exId,i){
 function olBadgeHtml(exId,sess){
   // Sunday light day: lighter on purpose, so "Below last time" would be noise.
   if(isSunLight(dayIso()))return`<span class="ol-eq">Light day: 70% of this week's weight</span>`;
+  if(isFastDay(dayIso()))return`<span class="ol-eq">Fast day: 70% of your working weight</span>`;
   const dir=overloadDir(exId,sess);
   // Said in words (Nov 12, the user read the bare up arrow as "new PR"): it
   // compares this session's best set with LAST session's, nothing more.
@@ -1611,7 +1631,7 @@ export function buildDayReviewFacts(date){
   // suggest food from this list (familiar items, already sized to the room).
   status.suggestions=!status.foodOver&&status.kcalRoomLeft>=100&&ctx.foodSuggestions
     ?ctx.foodSuggestions(t,status.kcalRoomLeft,status.proteinLeftG).map(s=>`${s.name} (${s.kcal} kcal, ${s.protein} g protein)`):[];
-  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
+  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,fastDay:isFastDay(t)?"the weekly fast day: 0 kcal food target on purpose, Watch active target about 0, the session is planned lighter (one set less on each lift, 70% of the working weight)":null,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
     workout:{started:!!ctx.workoutOn||!!sess._stopped||exercises.some(e=>e.sets.length||e.done),minutes:sess._duration?Math.round(sess._duration/60):null,
       exercises,prsToday,notes:(sess._notes||"").trim()||null,calfTwinges:(sess._calfTwinges||[]).length},
     food:{items:items.map(i=>`${i.name} (${Math.round(i.kcal||0)} kcal, ${Math.round(i.protein||0)} g protein)`),
@@ -1627,7 +1647,8 @@ async function reviewToday(){
   // The rules come from the user (Oct 28): an over-target day happens; judge
   // it inside the week, never prescribe late-night catch-up cardio, never
   // suggest more food once over, and name the cause with a fix for next time.
-  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: 95 kg by Feb 28 2027 on a weekly deficit plan.
+  const goals=GOAL_CHECKPOINTS.filter(c=>c.by>=facts.date).map(c=>`${c.kg} kg by ${fmtDate(c.by)}`).join(", then ");
+  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Feb 28 2027"} on a weekly deficit plan.
 Facts (all numbers are already worked out, use them as given): ${JSON.stringify(facts)}
 
 Rules:
@@ -1636,7 +1657,8 @@ Rules:
 - ${st.late?`It is late (${st.localTime}). Do NOT set a calorie-burning target for tonight. At most an optional gentle 10 to 20 minute walk. Spread any shortfall over the next few days instead (for example 100 kcal less a day or a slightly longer walk).`:`There is still time today; any activity suggestion must be realistic for the hours left.`}
 - If they went over, name the likely cause (status.biggestItem or the item list) and one specific swap for next time. One short sentence, no guilt, no lecture. Days like this happen.
 - Workout: compare logged sets with lastTimeBest, mention PRs in prsToday only if real, call out skipped or unfinished work and calf twinges. Weights falling set to set mean the first set was too heavy.
-- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
+${facts.fastDay?`- This is the weekly FAST day (facts.fastDay). Never suggest eating anything today, not even protein: the protein gap does not apply. Eating nothing is on target. If they ate, say what it means for the week once, without guilt. Judge the workout against the lighter fast-day plan, never against last time, and never call lower weights or fewer sets a drop. Remind them to drink water and electrolytes, and to stop training if dizzy.
+`:""}- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
 Write three short parts, plain text, no headings, no em dashes:
 1) Workout, one or two sentences.
 2) Food, one or two sentences including what it means for the week.

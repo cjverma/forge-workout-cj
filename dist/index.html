@@ -1145,6 +1145,7 @@ body[data-tab] :is(.btn-g,.pm-cancel,.food-cancel,.pf-redo,.add-food-btn,.shock-
 body[data-tab] :is(.btn-g,.pm-cancel,.food-cancel,.pf-redo,.add-food-btn,.shock-btn){padding:13px;}
 body[data-tab] .nut-hero .shock-btn{color:var(--accent-text);border:0;}
 body[data-tab] .nut-hero .shock-btn.active{background:var(--amber-lo);color:var(--amber);}
+body[data-tab] .nut-hero .fast-used{font-size:13px;color:var(--mid);text-align:center;padding:12px 4px 2px;line-height:1.4;}
 body[data-tab] .ai-chat-clear{font-size:15px;padding:6px 12px;border-radius:var(--r-pill);}
 
 /* Inputs: filled, no outline box; focus is a soft tint ring. */
@@ -3041,7 +3042,7 @@ function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-USER.targ
 // on phaseActiveTarget below.
 // The user's hard goals. The phases above are the steps; these are what the
 // card and the AI review hold every phase to.
-const GOAL_CHECKPOINTS=[{kg:95,by:"2027-02-28"}];
+const GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
 const PHASES=[
   {id:"phase_1",version:2,strategy:"fat_loss",curve:"front_loaded",
    start:"2026-07-28",plannedEnd:"2026-09-07",startKg:140,targetKg:128,
@@ -3096,19 +3097,30 @@ const PHASES=[
   // 2,265-2,406 a day; the two 17-day phases are the last two, when a lower
   // body weight burns less at rest. Food is unchanged (1,400 Mon-Sat, 1,200
   // Sunday): the extra deficit comes from the Watch active targets.
+  // Dec 14 (user): first asked for 99 kg by Jan 31 (~3,100/day on 1,000 kcal);
+  // after seeing what it takes, "lets do 102 kg": 102 by Jan 31 from 118.7 kg
+  // that day, food 1,200 a day until then, 95 by Feb 28 kept. Phase 3 as
+  // planned on Dec 6 is HISTORY, cut at Dec 13 (p5h_3b; targetKg 118.416
+  // keeps those eight days at their real ~2,391/day). From Dec 14: 118.7 ->
+  // 102 in the 49 days to Jan 31, ~2,624 kcal/day on average, round targets
+  // 115/110/105/102 with days in proportion to the kilos (11/15/14/9: phases
+  // 2,567-2,750 a day). At 1,200 kcal food and 2,650 resting that is
+  // ~1,600-1,860 Watch active a day. Phase 7 (Feb 1-28, 102 -> 95, ~1,925 a
+  // day) eats 1,400 again.
   ...[
     [1,"2026-10-27","2026-11-12",130,125,7],
     [2,"2026-11-13","2026-11-30",125,120,7],
     ["h_3","2026-12-01","2026-12-05",120,118.611,7],
-    [3,"2026-12-06","2026-12-24",120.9,115,8],
-    [4,"2026-12-25","2027-01-09",115,110,8],
-    [5,"2027-01-10","2027-01-25",110,105,8],
-    [6,"2027-01-26","2027-02-11",105,100,8],
-    [7,"2027-02-12","2027-02-28",100,95,8],
-  ].map(([n,start,plannedEnd,startKg,targetKg,version])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
-    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:"Phase 3 of 7: 115 kg by Dec 18 (first plan)",
+    ["h_3b","2026-12-06","2026-12-13",120.9,118.416,8],
+    [3,"2026-12-14","2026-12-24",118.7,115,9,1200],
+    [4,"2026-12-25","2027-01-08",115,110,9,1200],
+    [5,"2027-01-09","2027-01-22",110,105,9,1200],
+    [6,"2027-01-23","2027-01-31",105,102,9,1200],
+    [7,"2027-02-01","2027-02-28",102,95,9],
+  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
+    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)",
     ...(typeof n==="number"?{}:{history:true}),
-    version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:1500,eatKcalRest:1200,restingKcal:2700})),
+    version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:eat||1500,eatKcalRest:eat||1200,restingKcal:2700})),
 ];
 // The 5 kg plan's first day (Oct 27, user Oct 28: "plan didn't start from
 // Oct 26, so missing that shouldn't matter"). In the week it starts, days
@@ -3203,8 +3215,27 @@ function restDaysPerWeek(dateIso){return dateIso&&dateIso>=SUN_WORKOUT_TARGETS_F
 // training days (Sunday stays 1,200). eatKcalAvg below is NOT changed: it is
 // what the Watch active target is solved from, so the active targets stay
 // exactly where they were and the extra 100 kcal is extra deficit.
+// Fast day (Dec 14 2026, the user: "for fast days, lower workout requirement
+// too. Once a week lets do fasting"). The old shock-day switch
+// (nutrition.days[d].shockProtocol, synced as nutrition_day_meta.shock) marks
+// it; from FAST_FROM a marked day eats 0 and the Watch active target is solved
+// against 0 food, so the day's planned deficit is unchanged and the target
+// drops to about 0 (skipping 1,200 kcal of food covers it). One a Mon-Sun
+// week (fastDayInWeek). Earlier shock days keep their old 1,200 meaning.
+const FAST_FROM="2026-12-14",FAST_LOAD=0.7;
+function isFastDay(dateIso){
+  if(!dateIso||dateIso<FAST_FROM)return false;
+  try{return !!phaseStore()?.nutrition?.days?.[dateIso]?.shockProtocol;}catch(_){return false;}
+}
+// The fast day already used in dateIso's Mon-Sun week, other than dateIso.
+function fastDayInWeek(dateIso){
+  const dow=(new Date(dateIso+"T12:00:00Z").getUTCDay()+6)%7;
+  for(let i=0;i<7;i++){const d=addDaysIso(dateIso,i-dow);if(d!==dateIso&&isFastDay(d))return d;}
+  return null;
+}
 const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 function eatKcalFor(p,dateIso){
+  if(isFastDay(dateIso))return 0;
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
   if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
@@ -3272,7 +3303,7 @@ function phaseActiveTargets(p,dateIso){
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
   const resting=restingForPhase(p,dateIso);
-  const blended=Math.max(0,(req-resting+eatKcalAvg(p,dateIso))/activeMult(dateIso));
+  const blended=Math.max(0,(req-resting+(isFastDay(dateIso)?0:eatKcalAvg(p,dateIso)))/activeMult(dateIso));
   // A rest day is 3/7 of a training day: 7 x blended = (7-r) x w + r x 3w/7,
   // so w = 49 x blended / (49 - 4r); r=1 is the old 49/45, r=0 is blended.
   const r=restDaysPerWeek(dateIso);
@@ -3637,6 +3668,11 @@ function buildSessionHistory(S, now = new Date(), maxWeeks = 4) {
     const weekKey = weekKeyOf(d);
     const weekData = { weekKey, weekLabel: planWeekLabel(weekKey), sessions: {}, sessionDurationMin: {}, sessionNotes: {} };
     let hasData = false;
+    // Fast days (Dec 14): planned one-set-less, 70% sessions done on no food.
+    // Named per week so the AI never reads them as a stall or a failed start.
+    const wkMon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const fastDays = DAYS.filter((day, i) => { const iso = planYmd(new Date(wkMon.getFullYear(), wkMon.getMonth(), wkMon.getDate() + i)); return iso >= FAST_FROM && !!(S.nutrition?.days?.[iso]?.shockProtocol); });
+    if (fastDays.length) weekData.fastDays = fastDays;
     for (const [day, dayData] of Object.entries(prog)) {
       const sessData = (S.sessions || {})[day + "_" + weekKey];
       if (!sessData) continue;
@@ -3736,7 +3772,10 @@ function buildPlanPayload(S, { now = new Date(), canonicalId } = {}) {
       equipment: GYM, program: buildProgramMeta(planMon), currentPlan: snap,
       prs: buildPRRecords(S, planMon, todayIso, canonicalId), approvedExercises: buildApprovedExercises(planMon),
       weightLog: Object.keys(ws).sort().slice(-8).map(d => ({ date: d, kg: ws[d] })),
-      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate) }
+      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate), checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
+      // Dec 14: one fast day a week, picked on the day in the app, which then
+      // lightens that day's session itself (one set less, 70% loads).
+      fastDay: { perWeek: 1, food: 0, setsLess: 1, load: FAST_LOAD }
     }
   };
 }
@@ -4331,6 +4370,13 @@ function hintDisp(hint,unit){
 // (kgSets / weight) plus the unit they were typed in, so callers can show them
 // in whatever unit the box is in now: "Last: 90kg" was 90 lbs shown as kg.
 // Week ordinal (YYYY*100+WW) of the first light Sunday.
+// Session keys (Day_YYYYWnn) of fast days: lighter on purpose (70%), so,
+// like a light Sunday, never "last time" for a normal day.
+function fastSessionKeys(){
+  const days=ctx.getS().nutrition?.days||{},out=new Set();
+  for(const d of Object.keys(days)){if(d<FAST_FROM||!isFastDay(d))continue;const dt=new Date(d+"T12:00:00");out.add(DAYS[(dt.getDay()+6)%7]+"_"+weekKeyOf(dt));}
+  return out;
+}
 const _LIGHT_WK=(()=>{const m=String(weekKeyOf(new Date(SUN_LIGHT_FROM+"T12:00:00"))).match(/(\d{4})W(\d+)/);return m?+m[1]*100+(+m[2]):0;})();
 function lastSessionEx(exId){
   const S=ctx.getS();
@@ -4342,7 +4388,8 @@ function lastSessionEx(exId){
   // must follow the exercise across that boundary.
   const cid=canonicalId(exId);
   // On a light Sunday itself, the comparison may use other light Sundays.
-  const lightOnSunday=isSunLight(dayIso());
+  const lightOnSunday=isSunLight(dayIso())||isFastDay(dayIso());
+  const fastKeys=fastSessionKeys();
   let bestLight=null;
   for(const[key,data] of Object.entries(sessions)){
     if(key===curKey||!data||typeof data!=="object")continue;
@@ -4357,7 +4404,7 @@ function lastSessionEx(exId){
     // and the first one read won. A light Sunday (70%, Dec 6) is never "last
     // time" for a normal day: it would pull Monday's target down 30%.
     const ord=(+m[1]*100+(+m[2]))*10+Math.max(0,DAYS.indexOf(key.slice(0,key.indexOf("_"))));
-    const light=key.startsWith("Sunday_")&&_LIGHT_WK&&(+m[1]*100+(+m[2]))>=_LIGHT_WK;
+    const light=(key.startsWith("Sunday_")&&_LIGHT_WK&&(+m[1]*100+(+m[2]))>=_LIGHT_WK)||fastKeys.has(key);
     const cand={ord,sets:doneSets,unit:ed.unit==="lbs"?"lbs":"kg"};
     if(light&&!lightOnSunday){if(!bestLight||ord>bestLight.ord)bestLight=cand;continue;}
     if(!best||ord>best.ord)best=cand;
@@ -4586,10 +4633,18 @@ function keepRetiredLogged(p,d){
   });
   return exs?{...p,exercises:exs}:p;
 }
+// Fast day (Dec 14, the user: "for fast days, lower workout requirement
+// too"): one set off each lift (never below 1); loads are 70% (FAST_LOAD, in
+// the card). Cardio and warm-ups are unchanged.
+function fastDayProg(day){
+  if(!day||!day.exercises)return day;
+  return{...day,exercises:day.exercises.map(e=>e.cat==="gym"&&!/^Warm-Up/.test(e.name)?{...e,sets:Math.max(1,(e.sets||1)-1)}:e)};
+}
 function curProg(day){
   const d=day||ctx.cDay,p0=programFor(ctx.viewDate())[d];
   // Flare mode: today and later only; past days show what was planned then.
-  const p=keepRetiredLogged(flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0,d);
+  const p1=flareActive(ctx.getS(),dayIso(d))?flareDay(p0):p0;
+  const p=keepRetiredLogged(isFastDay(dayIso(d))?fastDayProg(p1):p1,d);
   // Another week: show the customs actually logged in THAT week, so history
   // stays visible now that customs no longer follow the weekday forever.
   if(!p||!ctx.isPast())return p;
@@ -4661,6 +4716,7 @@ function renderW(){
     h+=`<div class="past-banner" style="color:var(--amber);border-color:var(--amber)">Next week preview. ${hasPlan?'Plan queued.':'Default program.'}</div>`;
   }
   if(flareActive(S,dayIso())&&!ctx.isPastDay())h+=flareBannerHtml();
+  if(isFastDay(dayIso()))h+=`<div class="physio-banner">Fast day: one set less on each lift, at 70% of your working weight. Sip water between sets and stop if you feel dizzy or light-headed.</div>`;
   h+=`<div class="hero ${heroCls(prog.label)}"${heroStyleAttr(heroCls(prog.label))}>
     <div class="hero-kicker">${esc((()=>{const d=new Date(_vm);d.setDate(d.getDate()+DAYS.indexOf(cDay));return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});})())}</div>
     <div class="hero-title">${esc(prog.label)}</div>${prog.tag?`<div class="hero-tag">${esc(prog.tag)} session</div>`:""}
@@ -4907,17 +4963,19 @@ function card(ex,sess,key,rdOnly=false){
   const _last=(ex.cat==="gym")?lastSessionEx(ex.id):null;
   const _tUnit=getExUnit(key,ex.id);
   const _flare=flareActive(ctx.getS(),dayIso());
+  const _fast=ex.cat==="gym"&&isFastDay(dayIso());
   // Sunday light day (Dec 6): the base is the AVERAGE of this week's working
   // weights on the card's machine, else the last time; 70% of it.
   const _sunLight=ex.cat==="gym"&&isSunLight(dayIso());
   const _wkDays=_sunLight?weekSessionsEx(ex.id,key,getHoist(key,ex.id)):[];
   const _work0=_wkDays.length?weekAvgWork(_wkDays,targetRepsOf(ex.reps))
-    :_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare||_sunLight?null:maxRepsOf(ex.reps)):null;
+    :_last?workingWeight(_last.kgSets,targetRepsOf(ex.reps),_flare||_sunLight||_fast?null:maxRepsOf(ex.reps)):null;
   // Flare mode: 75% of the working weight, never an increase.
   // This week's logged weights already carry any flare reduction, so a light
   // Sunday built from them is 70% alone; the flare cut stacks only on the
   // fallback (no session this week, last time's full weight).
-  const _loadMult=(_flare&&!_wkDays.length?FLARE_LOAD:1)*(_sunLight?SUN_LIGHT_LOAD:1);
+  // A fast day is 70% too; on a light Sunday the two do not stack.
+  const _loadMult=(_flare&&!_wkDays.length?FLARE_LOAD:1)*(_sunLight?SUN_LIGHT_LOAD:_fast?FAST_LOAD:1);
   const _work=_work0&&_loadMult<1?{kg:_work0.kg*_loadMult,reps:_work0.reps,held:false}:_work0;
   const target=_work?{w:_work.held?inUnit(_work.kg,_tUnit):inUnitFloor(_work.kg,_tUnit),r:_work.reps}:null;
   // Hoist: the target as the pin level whose real weight is closest at or under it.
@@ -5278,6 +5336,7 @@ function delSet(key,exId,i){
 function olBadgeHtml(exId,sess){
   // Sunday light day: lighter on purpose, so "Below last time" would be noise.
   if(isSunLight(dayIso()))return`<span class="ol-eq">Light day: 70% of this week's weight</span>`;
+  if(isFastDay(dayIso()))return`<span class="ol-eq">Fast day: 70% of your working weight</span>`;
   const dir=overloadDir(exId,sess);
   // Said in words (Nov 12, the user read the bare up arrow as "new PR"): it
   // compares this session's best set with LAST session's, nothing more.
@@ -5784,7 +5843,7 @@ function buildDayReviewFacts(date){
   // suggest food from this list (familiar items, already sized to the room).
   status.suggestions=!status.foodOver&&status.kcalRoomLeft>=100&&ctx.foodSuggestions
     ?ctx.foodSuggestions(t,status.kcalRoomLeft,status.proteinLeftG).map(s=>`${s.name} (${s.kcal} kcal, ${s.protein} g protein)`):[];
-  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
+  return{date:t,day:ctx.cDay,session:prog.label||"",sessionType:prog.tag||"",status,fastDay:isFastDay(t)?"the weekly fast day: 0 kcal food target on purpose, Watch active target about 0, the session is planned lighter (one set less on each lift, 70% of the working weight)":null,flareMode:flareActive(S,t)?"on: mild back flare, lighter week, no leg press or back-loading lifts; never suggest more load or volume":null,
     workout:{started:!!ctx.workoutOn||!!sess._stopped||exercises.some(e=>e.sets.length||e.done),minutes:sess._duration?Math.round(sess._duration/60):null,
       exercises,prsToday,notes:(sess._notes||"").trim()||null,calfTwinges:(sess._calfTwinges||[]).length},
     food:{items:items.map(i=>`${i.name} (${Math.round(i.kcal||0)} kcal, ${Math.round(i.protein||0)} g protein)`),
@@ -5800,7 +5859,8 @@ async function reviewToday(){
   // The rules come from the user (Oct 28): an over-target day happens; judge
   // it inside the week, never prescribe late-night catch-up cardio, never
   // suggest more food once over, and name the cause with a fix for next time.
-  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: 95 kg by Feb 28 2027 on a weekly deficit plan.
+  const goals=GOAL_CHECKPOINTS.filter(c=>c.by>=facts.date).map(c=>`${c.kg} kg by ${fmtDate(c.by)}`).join(", then ");
+  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Feb 28 2027"} on a weekly deficit plan.
 Facts (all numbers are already worked out, use them as given): ${JSON.stringify(facts)}
 
 Rules:
@@ -5809,7 +5869,8 @@ Rules:
 - ${st.late?`It is late (${st.localTime}). Do NOT set a calorie-burning target for tonight. At most an optional gentle 10 to 20 minute walk. Spread any shortfall over the next few days instead (for example 100 kcal less a day or a slightly longer walk).`:`There is still time today; any activity suggestion must be realistic for the hours left.`}
 - If they went over, name the likely cause (status.biggestItem or the item list) and one specific swap for next time. One short sentence, no guilt, no lecture. Days like this happen.
 - Workout: compare logged sets with lastTimeBest, mention PRs in prsToday only if real, call out skipped or unfinished work and calf twinges. Weights falling set to set mean the first set was too heavy.
-- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
+${facts.fastDay?`- This is the weekly FAST day (facts.fastDay). Never suggest eating anything today, not even protein: the protein gap does not apply. Eating nothing is on target. If they ate, say what it means for the week once, without guilt. Judge the workout against the lighter fast-day plan, never against last time, and never call lower weights or fewer sets a drop. Remind them to drink water and electrolytes, and to stop training if dizzy.
+`:""}- Never praise and scold in the same breath, never use the words "disappointing" or "unfortunately".
 Write three short parts, plain text, no headings, no em dashes:
 1) Workout, one or two sentences.
 2) Food, one or two sentences including what it means for the week.
@@ -6517,7 +6578,10 @@ function renderNutrition(){
   const active=day.active||0;
   const totalBurn=resting+Math.round(active*activeMult(date));
   const {target,phase}=calcTarget(resting,Math.round(active*activeMult(date)),date);
-  const shock=day.shockProtocol;
+  // A shock day before FAST_FROM keeps its old 1,200 target; from then the
+  // switch is the weekly fast day, which the engine itself plans (food 0,
+  // Watch active solved for the day's deficit), so nothing is special here.
+  const shock=day.shockProtocol&&date<FAST_FROM, fast=isFastDay(date);
   const finalTarget=shock?1200:target;
   const items=day.items||[];
   const consumed=items.reduce((s,i)=>s+i.kcal,0);
@@ -6603,7 +6667,7 @@ function renderNutrition(){
           ${planDef!=null?`<div class="nut-ring-sub">plan: ${planDef.toLocaleString()}</div>`:""}
         </div>
       </div>
-      <div class="food-line"><b>Food:</b> ${consumed.toLocaleString()} of ${finalTarget.toLocaleString()}, ${overKcal>0?`${overKcal.toLocaleString()} kcal over`:`${remaining.toLocaleString()} kcal remaining`}${shock?", shock day":""}</div>
+      <div class="food-line"><b>Food:</b> ${consumed.toLocaleString()} of ${finalTarget.toLocaleString()}, ${overKcal>0?`${overKcal.toLocaleString()} kcal over`:`${remaining.toLocaleString()} kcal remaining`}${shock?", shock day":fast?", fast day":""}</div>
       ${phase?(()=>{
         // Active compliance: how much active is ACTUALLY still needed today,
         // not the planned target assuming you eat the full budget. The
@@ -6654,7 +6718,10 @@ function renderNutrition(){
           ${cell("Sodium",`${sodium.toLocaleString()}<i>mg</i>`,bar(sodium,SODIUM_LIMIT,true,"mg"))}
         </div>`;
       })()}
-      ${ro?"":`<button class="shock-btn${shock?" active":""}" onclick="toggleShock('${date}')">${shock?`${icon("bolt",18)} Shock day active, tap to disable`:`${icon("bolt",18)} Shock day, 1,200 kcal`}</button>`}
+      ${ro?"":date<FAST_FROM?`<button class="shock-btn${shock?" active":""}" onclick="toggleShock('${date}')">${shock?`${icon("bolt",18)} Shock day active, tap to disable`:`${icon("bolt",18)} Shock day, 1,200 kcal`}</button>`
+        :fast?`<button class="shock-btn active" onclick="toggleShock('${date}')">${icon("bolt",18)} Fast day on, tap to turn off</button>`
+        :fastDayInWeek(date)?`<div class="fast-used">This week's fast day: ${fmtDate(fastDayInWeek(date))}. One a week.</div>`
+        :`<button class="shock-btn" onclick="toggleShock('${date}')">${icon("bolt",18)} Fast day: no food, lighter workout</button>`}
     </div>
 
     <!-- Food log card -->
@@ -6802,7 +6869,10 @@ function dropPR(cid){
 }
 window.dropPR=dropPR;
 function toggleShock(date){
-  if(nutLocked(date))return;const day=getDayData(date);day.shockProtocol=!day.shockProtocol;save();queueDayMeta(date,["shock"]);renderNutrition();}
+  if(nutLocked(date))return;const day=getDayData(date);
+  // One fast day a Mon-Sun week (Dec 14, the user: "once a week").
+  if(!day.shockProtocol&&date>=FAST_FROM){const used=fastDayInWeek(date);if(used){showToast(`This week's fast day is ${fmtDate(used)}. One a week.`);return;}}
+  day.shockProtocol=!day.shockProtocol;save();queueDayMeta(date,["shock"]);renderNutrition();}
 function openFood(){_foodChatOpen=true;_pendingFood=null;renderNutrition();setTimeout(()=>{const ta=document.getElementById("foodTa");if(ta)ta.focus();},50);}
 function closeFood(){_foodChatOpen=false;_foodDraftText="";_foodDraftMealName="";renderNutrition();}
 let _dietRevBusy=false;
@@ -7436,7 +7506,7 @@ async function askFood(){
   try{
     const r=await fetchT(API_CFG.baseUrl+"/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({text:txt})},100000);
     const d=await r.json().catch(()=>({}));
-    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;er.reason=d.reason||"";throw er;}
+    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;er.reason=d.reason||"";er.detail=d.detail||"";throw er;}
     const arr=Array.isArray(d.items)?d.items:(d.name?[d]:[]);
     if(!arr.length)throw new Error("empty");
     const mealName=(document.getElementById("foodMealName")?.value||"").trim().slice(0,60);
@@ -7457,7 +7527,7 @@ async function askFood(){
   }catch(e){
     // Every failure used to read "Could not estimate", so a timeout or a
     // server error looked like the meal was the problem. Say which it was.
-    if(out){out.className="ai-out show";out.textContent=foodEstimateError(e);}
+    if(out){out.className="ai-out show";out.textContent=foodEstimateError(e)+(e?.detail?" OpenAI says: "+e.detail:"");}
   }
 }
 function foodEstimateError(e){
@@ -8683,6 +8753,10 @@ function buildChatContext(){
     targetKg:USER.targetKg,
     remainingKg:Math.round((currentWeight-USER.targetKg)*10)/10,
     goalDate:isoDate(USER.goalDate),
+    hardGoals:GOAL_CHECKPOINTS.filter(c=>c.by>=today),
+    // Dec 14: one fast day a week (0 kcal on purpose, Watch active target ~0,
+    // lighter session). Said in words so the coach never pushes food on it.
+    fastDay:isFastDay(today)?"TODAY is the weekly fast day: 0 kcal on purpose, never suggest food today; the session is one set less at 70%":(fastDayInWeek(today)?`this week's fast day was ${fastDayInWeek(today)}`:"none this week yet (one a week, 0 kcal, lighter session)"),
     daysLeft,
     dailyDeficitRequired:dailyDeficitReq,
     phase:phaseCtx,

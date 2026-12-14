@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { isoToday, eatKcalFor, activeMult } from "./phase.js";
+import { isoToday, eatKcalFor, activeMult, isFastDay, fastDayInWeek, GOAL_CHECKPOINTS } from "./phase.js";
 import { esc, mdLite, showToast, icon } from "./ui.js";
 import { save } from "./state.js";
 import { API_CFG, queueMutation } from "./sync.js";
@@ -38,6 +38,10 @@ function buildChatContext(){
     targetKg:USER.targetKg,
     remainingKg:Math.round((currentWeight-USER.targetKg)*10)/10,
     goalDate:isoDate(USER.goalDate),
+    hardGoals:GOAL_CHECKPOINTS.filter(c=>c.by>=today),
+    // Dec 14: one fast day a week (0 kcal on purpose, Watch active target ~0,
+    // lighter session). Said in words so the coach never pushes food on it.
+    fastDay:isFastDay(today)?"TODAY is the weekly fast day: 0 kcal on purpose, never suggest food today; the session is one set less at 70%":(fastDayInWeek(today)?`this week's fast day was ${fastDayInWeek(today)}`:"none this week yet (one a week, 0 kcal, lighter session)"),
     daysLeft,
     dailyDeficitRequired:dailyDeficitReq,
     phase:phaseCtx,
