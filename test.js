@@ -2351,6 +2351,15 @@ ok("the longest streak is recomputed in weeks, not accumulated",
           /VERDICT on how the week went/.test(pr.system) && /Return ONLY JSON/.test(pr.system) && /Never mention medication/.test(pr.system) &&
           facts.diet.avgKcal === 1450 && facts.diet.mostEaten.length >= 1 && facts.training.prs[0].exercise === "Seated Leg Curl" &&
           facts.training.days.some((d) => d.note === "Left calf tight on the walk" && d.calfTwinges === 1) && !/zepbound|tirzepatide/i.test(pr.user));
+        ok("the coach starts from the week's scored goals and must call a good week good (Dec 14: the email read negative on a successful week)",
+          facts.weekResult && /of 5 needed/.test(facts.weekResult.workoutsGoal) && /of \d+ logged days/.test(facts.weekResult.foodDaysAtOrUnderTarget) &&
+          /it was a GOOD week, and the headline says so plainly/.test(pr.system) && /at most ONE thing to do better/.test(pr.system) && /status "partial" only means/.test(pr.system) &&
+          !/name what went well, what didn't/.test(pr.system));
+        {
+          const WR = readFileSync("api/_weeklyReport.js", "utf8");
+          ok("0.2 kg off the line is ON plan in the email (good tone, not orange), the app's 0.5 kg deadband",
+            /else if \(vs\.diff > -0\.5\) \{ verdict = `On plan for \$\{target\} kg, /.test(WR) && /tone = "good"; \}\n  else if \(vs\.diff > -1\)/.test(WR));
+        }
         const coach = parseCoach('```json\n{"headline":"Strong week — keep it going","diet":"Calories held.","training":"Five of six done.","nextWeek":["Hit protein","Log Sunday","Walk 35","extra"]}\n```');
         ok("the coach reply is parsed through code fences, dashes normalised, capped at 3 items",
           coach && coach.headline === "Strong week · keep it going" && coach.nextWeek.length === 3);

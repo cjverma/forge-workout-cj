@@ -183,6 +183,9 @@ function build(S, now) {
   const target = goal ? goal.targetKg : 95;
   if (!vs || vs.date < mon) { verdict = latestDate ? "No weigh-in this week, so progress can't be measured." : "No weigh-in yet, so progress can't be measured."; tone = "warn"; }
   else if (vs.diff >= 0) { verdict = vs.diff === 0 ? `Exactly on plan for ${target} kg.` : `${vs.diff.toFixed(1)} kg ahead of plan. On track for ${target} kg.`; tone = "good"; }
+  // Within 0.5 kg of the line is ON plan (the app's own deadband): Dec 14,
+  // the user: 0.2 kg behind read as a warning on a good week.
+  else if (vs.diff > -0.5) { verdict = `On plan for ${target} kg, ${Math.abs(vs.diff).toFixed(1)} kg off the line.`; tone = "good"; }
   else if (vs.diff > -1) { verdict = `${Math.abs(vs.diff).toFixed(1)} kg behind plan. Easy to recover this week.`; tone = "warn"; }
   else { verdict = `${Math.abs(vs.diff).toFixed(1)} kg behind plan. Time to tighten up.`; tone = "bad"; }
 
@@ -224,12 +227,20 @@ export function coachPrompt(x) {
     diet: { eatTargetKcal: x.eatTarget, proteinTargetG: x.protTarget, requiredDeficitPerDay: x.req, daysLogged: n.daysLogged, deficitDaysCounted: n.deficitDaysCounted, deficitRule: "the average deficit only uses days with food, the workout, active and resting all logged", daysInWeek: n.daysElapsed,
       avgKcal: n.avgKcal, daysAtOrUnderTarget: n.onTarget, avgProteinG: n.avgProt, daysProteinHit: n.protHit, avgCarbsG: n.avgCarbs, avgFatG: n.avgFat,
       avgDeficit: n.avgDeficit, avgActiveKcal: n.avgActive, activeTarget: n.avgActiveTarget, perDay: n.days, mostEaten: n.topFoods },
+    // Dec 14 (the user: the email "is overly negative for a successful
+    // day"): the week's goals, scored here, so the verdict starts from them.
+    weekResult: {
+      workoutsGoal: `${x.thisT.trained} of 5 needed${x.thisT.trained >= 5 ? ", met" : ""}`,
+      weightVsPlan: !x.vs || x.vs.date < x.mon ? "no weigh-in this week" : x.vs.diff > -0.5 ? `on plan (${x.vs.diff >= 0 ? "ahead by" : "within"} ${Math.abs(x.vs.diff).toFixed(1)} kg)` : `${Math.abs(x.vs.diff).toFixed(1)} kg behind plan`,
+      foodDaysAtOrUnderTarget: `${n.onTarget} of ${n.daysLogged} logged days`,
+      proteinDaysHit: `${n.protHit} of ${n.daysLogged} logged days`,
+    },
     training: { streakRule: "5 workouts a Mon-Sun week keeps the streak", sessionsDone: x.thisT.trained, sessionsPlanned: x.plannedSessions, setsDone: x.thisT.sets, setsSameDaysLastWeek: x.lastT.sets, volumeChangePct: x.volChange,
       days: x.dayRows.map((r) => ({ day: r.day, session: r.label || null, status: r.status, exercisesDone: r.doneEx, exercisesPlanned: r.planned, note: r.note || null, calfTwinges: r.twinges || 0 })),
       prs: x.prs.map((p) => ({ exercise: p.name, weightKg: p.weight, reps: p.reps, gainKgEst1RM: p.gain })) },
   };
   const system = `You are FORGE's coach writing the user's Monday email about the week that just ended. The user is on an aggressive, self-chosen fat-loss plan (eat 1,200 kcal a day from Dec 14 2026 to Jan 31 2027 for 102 kg by Jan 31, then 95 kg by Feb 28 on 1,400, most of the deficit from training plus a daily 40-min incline walk) and trains every day (Sunday is a lighter day) with a history of calf and spine issues. From Dec 14 one day a week is a planned FAST day (perDay fastDay true): 0 kcal on purpose and a lighter session (one set less, 70% loads); never treat its empty food log as unlogged or its lighter weights as a dip.
-Write a VERDICT on how the week went, not a recap of numbers. Be honest and specific like a good coach: name what went well, what didn't, and why it matters for the goal. Use at most two numbers per paragraph, only where they make the point. Session notes and calf twinges are important: mention them if present. If data is missing (unlogged days, no weigh-in), say so plainly rather than guessing.
+Write a VERDICT on how the week went, not a recap of numbers. Start from weekResult: when the workouts goal is met and weight is on plan, it was a GOOD week, and the headline says so plainly and warmly (never "needs improvement", "but" or a hedge in the headline). Lead each paragraph with what went well, with a specific number. Then at most ONE thing to do better, said as a next step, not a failing, and only if the data clearly shows it (a goal missed, protein short on most days). A session with status "partial" only means some exercises were not ticked (often swapped or skipped on purpose); do not criticise it unless fewer than half the exercises were done. No generic filler ("key to your progress", "can affect muscle preservation", "needs consistent exercise"). Be honest about a genuinely bad week, but never invent problems on a good one. Use at most two numbers per paragraph, only where they make the point. Session notes and calf twinges are important: mention them if present. If data is missing (unlogged days, no weigh-in), say so plainly rather than guessing.
 Plain sentences. No em dashes, no emoji, no markdown, no headings. Never mention medication.
 Return ONLY JSON: {"headline": one sentence verdict on the whole week (max 14 words), "diet": 2-3 sentences, "training": 2-3 sentences, "nextWeek": [up to 3 short imperative sentences, most important first]}`;
   return { system, user: "This week's data:\n" + JSON.stringify(facts) };
@@ -273,7 +284,7 @@ function planVsActual(x) {
   const cell = (label, v, col) => `<td width="50%" align="center" style="padding:6px 4px"><div style="font-size:12px;color:${C.mid}">${label}</div><div style="font-size:18px;font-weight:700;color:${col}">${v != null ? `${v} kg` : "·"}</div></td>`;
   const when = onTrack ? ` on ${dShort(x.vs.date)}` : "";
   return `<tr><td style="padding:16px 17px 0"><table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:10px"><tr>${cell(`Ideal weight${when}`, ideal, C.mid)}${cell("Actual weight", actual, onTrack ? toneCol(x.tone) : C.ink)}</tr></table>
-  <div style="font-size:12px;color:${C.mid};margin:10px 5px 6px">${x.lost ?? 0} of ${x.goal ? r1(x.goal.startKg - x.goal.targetKg) : "·"} kg lost · ${x.daysLeft} days to go</div><div style="padding:0 5px">${bar(x.pct, onTrack ? toneCol(x.tone) : C.moss)}</div></td></tr>`;
+  <div style="font-size:12px;color:${C.mid};margin:10px 5px 6px">${x.lost ?? 0} of ${x.goal ? r1(x.goal.startKg - x.goal.targetKg) : "·"} kg lost, ${x.daysLeft} days to go</div><div style="padding:0 5px">${bar(x.pct, onTrack ? toneCol(x.tone) : C.moss)}</div></td></tr>`;
 }
 
 function renderHtml(x, coach) {
