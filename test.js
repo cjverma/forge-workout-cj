@@ -966,6 +966,13 @@ section("16a3 · flare mode (Nov 8)");
       (NS.match(/, Fibre \$\{(it|p|f)\.fibre\}g/g) || []).length === 4 && /use it exactly\. Fibre is its own field and is never counted in carbs/.test(NA));
   }
   {
+    const NS = readFileSync("src/nutrition.js", "utf8"), NA = readFileSync("api/nutrition.js", "utf8");
+    ok("the food estimate has room to think (8,000 tokens, low effort on gpt-5), retries an empty reply once, and refuses only text with no food (Dec 14)",
+      /max_completion_tokens: 8000/.test(NA) && /reasoning_effort: "low"/.test(NA) && /attempt <= 2/.test(NA) && /Only when the text names no food or drink at all/.test(NA) && !/max_completion_tokens: 2000/.test(NA));
+    ok("a failed estimate says why (timeout, rate limit, sign-in, no food, server, offline), not always 'Could not estimate' (Dec 14)",
+      /out\.textContent=foodEstimateError\(e\)/.test(NS) && /e\?\.status===429/.test(NS) && /AbortError/.test(NS) && /\/api\/nutrition"[^\n]*100000\)/.test(NS));
+  }
+  {
     const MS = readFileSync("src/main.js", "utf8");
     const off = MS.indexOf("if(!S._flareOff1)"), once = MS.indexOf("persistOnceFlags();\n", MS.indexOf("function persistOnceFlags") + 40);
     ok("flare mode is switched off once (Dec 6, the user), only a flare started before Dec 7, synced, above persistOnceFlags",

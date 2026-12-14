@@ -4,7 +4,7 @@ const SYSTEM = `You are a nutrition estimator. Respond ONLY with valid JSON — 
 Format: {"items":[{"name":"<short name>","kcal":<number>,"protein":<number>,"carbs":<number>,"fat":<number>,"fibre":<number>,"sugar":<number>,"sodium":<number>}]}
 Break the input into separate items — one entry per distinct food or drink (e.g. "2 roti with butter" and "chai with biscuits" are separate items). Keep names short (2-4 words). All numbers are integers. Estimate realistic portion sizes if not specified. fibre and sugar are grams; sodium is milligrams. Estimate them; use 0 if negligible.
 If the user states a number (e.g. "15 g fibre", "30 g protein", "200 kcal"), use it exactly. Fibre is its own field and is never counted in carbs; when the user says fibre "not carbs", carbs is 0 unless they give carbs too. A fibre supplement (psyllium, inulin, Metamucil, Benefiber) is mostly fibre: fibre = the stated grams, kcal about 2 per gram of fibre, protein/carbs/fat 0 unless stated.
-If you cannot estimate anything, respond: {"error":"could not estimate"}`;
+Always estimate. For a brand, restaurant dish or home recipe you do not know exactly, use typical values for that kind of food; never refuse because a portion, brand or recipe is uncertain. Only when the text names no food or drink at all, respond: {"error":"could not estimate"}`;
 
 export default async function handler(req, res) {
   setCors(res);
@@ -29,9 +29,13 @@ export default async function handler(req, res) {
 
   const model = process.env.OPENAI_MODEL || "gpt-5.5";
 
-  let apiRes, data;
-  try {
-    apiRes = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
+  // A reasoning model spends part of max_completion_tokens thinking; at 2,000
+  // a long meal ran out before it wrote anything (empty reply, "Could not
+  // estimate"). More room, low effort where the model takes it, and one retry
+  // on an empty reply.
+  const reasoning = /^(gpt-5|o\d)/i.test(model);
+  async function ask() {
+    const r = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -39,29 +43,36 @@ export default async function handler(req, res) {
         messages: [
           { role: "user", content: SYSTEM + "\n\nFood: " + text }
         ],
-        max_completion_tokens: 2000
+        max_completion_tokens: 8000,
+        ...(reasoning ? { reasoning_effort: "low" } : {})
       })
-    }, 60000);
-    data = await apiRes.json();
-  } catch (e) {
-    console.error("[nutrition] fetch error:", e.message);
-    return res.status(502).json({ error: "AI service unavailable" });
+    }, 45000);
+    return { apiRes: r, data: await r.json() };
   }
 
-  console.log("[nutrition] openai status:", apiRes.status);
-  if (!apiRes.ok) {
-    console.error("[nutrition] openai error:", JSON.stringify(data?.error));
-    return res.status(502).json({ error: "AI service error" });
-  }
-
-  const msg = data?.choices?.[0]?.message;
-  const raw = msg?.content || msg?.refusal || "";
-  console.log("[nutrition] raw:", raw, "finish_reason:", data?.choices?.[0]?.finish_reason);
-
-  if (!raw) {
+  let apiRes, data, raw = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      ({ apiRes, data } = await ask());
+    } catch (e) {
+      console.error("[nutrition] fetch error:", e.message);
+      if (attempt === 2) return res.status(502).json({ error: "AI service unavailable" });
+      continue;
+    }
+    console.log("[nutrition] openai status:", apiRes.status);
+    if (!apiRes.ok) {
+      console.error("[nutrition] openai error:", JSON.stringify(data?.error));
+      if (attempt === 2 || apiRes.status < 500) return res.status(502).json({ error: "AI service error" });
+      continue;
+    }
+    const msg = data?.choices?.[0]?.message;
+    raw = msg?.content || msg?.refusal || "";
+    console.log("[nutrition] raw:", raw, "finish_reason:", data?.choices?.[0]?.finish_reason);
+    if (raw) break;
     console.error("[nutrition] empty response from AI. choices:", JSON.stringify(data?.choices));
-    return res.status(502).json({ error: "Empty AI response" });
   }
+
+  if (!raw) return res.status(502).json({ error: "Empty AI response" });
 
   let parsed;
   try {
