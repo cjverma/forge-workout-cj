@@ -2353,7 +2353,7 @@ ok("the longest streak is recomputed in weeks, not accumulated",
           facts.training.days.some((d) => d.note === "Left calf tight on the walk" && d.calfTwinges === 1) && !/zepbound|tirzepatide/i.test(pr.user));
         ok("the coach starts from the week's scored goals and must call a good week good (Dec 14: the email read negative on a successful week)",
           facts.weekResult && /of 5 needed/.test(facts.weekResult.workoutsGoal) && /of \d+ logged days/.test(facts.weekResult.foodDaysAtOrUnderTarget) &&
-          /it was a GOOD week, and the headline says so plainly/.test(pr.system) && /at most ONE thing to do better/.test(pr.system) && /status "partial" only means/.test(pr.system) &&
+          /it was a GOOD week, and the headline says so plainly/.test(pr.system) && /at most ONE thing to do better/.test(pr.system) && /No hype: state what happened in plain, factual words/.test(pr.system) && !/warmly/.test(pr.system) && /status "partial" only means/.test(pr.system) &&
           !/name what went well, what didn't/.test(pr.system));
         {
           const WR = readFileSync("api/_weeklyReport.js", "utf8");
