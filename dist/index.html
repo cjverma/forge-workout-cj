@@ -7436,7 +7436,7 @@ async function askFood(){
   try{
     const r=await fetchT(API_CFG.baseUrl+"/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({text:txt})},100000);
     const d=await r.json().catch(()=>({}));
-    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;throw er;}
+    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;er.reason=d.reason||"";throw er;}
     const arr=Array.isArray(d.items)?d.items:(d.name?[d]:[]);
     if(!arr.length)throw new Error("empty");
     const mealName=(document.getElementById("foodMealName")?.value||"").trim().slice(0,60);
@@ -7465,6 +7465,9 @@ function foodEstimateError(e){
   if(e?.status===429)return"Too many estimates in the last 10 minutes. Try again in a few minutes.";
   if(e?.status===401||e?.status===403)return"The app is not signed in to the server. Reopen Forge and try again.";
   if(e?.status===422)return"No food found in that. Describe what you ate, for example 2 eggs on toast.";
+  if(e?.reason==="credits")return"The OpenAI account is out of credits. Add credits in OpenAI billing, then try again.";
+  if(e?.reason==="key")return"OpenAI rejected the server's API key. Check OPENAI_API_KEY in Vercel.";
+  if(e?.reason==="busy")return"OpenAI is limiting requests right now. Try again in a minute.";
   if(e?.status>=500)return"The AI service failed this time. Tap Estimate again.";
   if(e instanceof TypeError)return"No connection. Try again when you are online.";
   return"Could not estimate, try again or be more specific.";

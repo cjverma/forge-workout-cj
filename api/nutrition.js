@@ -62,7 +62,11 @@ export default async function handler(req, res) {
     console.log("[nutrition] openai status:", apiRes.status);
     if (!apiRes.ok) {
       console.error("[nutrition] openai error:", JSON.stringify(data?.error));
-      if (attempt === 2 || apiRes.status < 500) return res.status(502).json({ error: "AI service error" });
+      // Say WHICH failure (Dec 14): out of credits, a rejected key or OpenAI's
+      // own rate limit all read "AI service failed" in the app.
+      const code = data?.error?.code || data?.error?.type || "";
+      const reason = code === "insufficient_quota" ? "credits" : apiRes.status === 401 ? "key" : apiRes.status === 429 ? "busy" : "";
+      if (attempt === 2 || apiRes.status < 500) return res.status(502).json({ error: "AI service error", reason });
       continue;
     }
     const msg = data?.choices?.[0]?.message;

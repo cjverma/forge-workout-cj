@@ -1082,7 +1082,7 @@ The user: a meal came back "Could not estimate". Every failure (timeout,
 rate limit, empty reply, server error) showed that one line. The endpoint now
 gives the model 8,000 completion tokens (a reasoning model spent the old
 2,000 thinking and wrote nothing on a long meal), `reasoning_effort: "low"`
-on gpt-5/o-series, retries once on an empty reply, a 5xx or a network
+on gpt-5/o-series, passes OpenAI's reason (`credits`, `key`, `busy`) to the app, retries once on an empty reply, a 5xx or a network
 failure, and refuses only text that names no food at all.
 `foodEstimateError()` in `src/nutrition.js` says which failure it was. The
 app waits up to 100 s.
