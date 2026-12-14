@@ -1124,7 +1124,7 @@ async function askFood(){
   try{
     const r=await fetchT(API_CFG.baseUrl+"/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({text:txt})},100000);
     const d=await r.json().catch(()=>({}));
-    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;er.reason=d.reason||"";throw er;}
+    if(!r.ok||d.error){const er=new Error(d.error||"error");er.status=r.status;er.reason=d.reason||"";er.detail=d.detail||"";throw er;}
     const arr=Array.isArray(d.items)?d.items:(d.name?[d]:[]);
     if(!arr.length)throw new Error("empty");
     const mealName=(document.getElementById("foodMealName")?.value||"").trim().slice(0,60);
@@ -1145,7 +1145,7 @@ async function askFood(){
   }catch(e){
     // Every failure used to read "Could not estimate", so a timeout or a
     // server error looked like the meal was the problem. Say which it was.
-    if(out){out.className="ai-out show";out.textContent=foodEstimateError(e);}
+    if(out){out.className="ai-out show";out.textContent=foodEstimateError(e)+(e?.detail?" OpenAI says: "+e.detail:"");}
   }
 }
 function foodEstimateError(e){

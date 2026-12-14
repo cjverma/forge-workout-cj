@@ -970,7 +970,7 @@ section("16a3 · flare mode (Nov 8)");
     ok("the food estimate has room to think (8,000 tokens, low effort on gpt-5), retries an empty reply once, and refuses only text with no food (Dec 14)",
       /max_completion_tokens: 8000/.test(NA) && /reasoning_effort: "low"/.test(NA) && /attempt <= 2/.test(NA) && /Only when the text names no food or drink at all/.test(NA) && !/max_completion_tokens: 2000/.test(NA));
     ok("a failed estimate says why (timeout, rate limit, sign-in, no food, server, offline), not always 'Could not estimate' (Dec 14)",
-      /out\.textContent=foodEstimateError\(e\)/.test(NS) && /e\?\.status===429/.test(NS) && /AbortError/.test(NS) && /reason==="credits"/.test(NS) && /insufficient_quota" \? "credits"/.test(NA) && /\/api\/nutrition"[^\n]*100000\)/.test(NS));
+      /out\.textContent=foodEstimateError\(e\)/.test(NS) && /e\?\.status===429/.test(NS) && /AbortError/.test(NS) && /reason==="credits"/.test(NS) && /insufficient_quota" \? "credits"/.test(NA) && /OpenAI says: "\+e\.detail/.test(NS) && /retry-after/.test(NA) && /\/api\/nutrition"[^\n]*100000\)/.test(NS));
   }
   {
     const MS = readFileSync("src/main.js", "utf8");
