@@ -3041,7 +3041,7 @@ function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-USER.targ
 // on phaseActiveTarget below.
 // The user's hard goals. The phases above are the steps; these are what the
 // card and the AI review hold every phase to.
-const GOAL_CHECKPOINTS=[{kg:99,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
+const GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
 const PHASES=[
   {id:"phase_1",version:2,strategy:"fat_loss",curve:"front_loaded",
    start:"2026-07-28",plannedEnd:"2026-09-07",startKg:140,targetKg:128,
@@ -3096,25 +3096,26 @@ const PHASES=[
   // 2,265-2,406 a day; the two 17-day phases are the last two, when a lower
   // body weight burns less at rest. Food is unchanged (1,400 Mon-Sat, 1,200
   // Sunday): the extra deficit comes from the Watch active targets.
-  // Dec 14 (user): "set it so that we hit 99 by end of January", from 118.7 kg
-  // that day, food 1,000 a day until then, and 95 by Feb 28 kept. Phase 3 as
+  // Dec 14 (user): first asked for 99 kg by Jan 31 (~3,100/day on 1,000 kcal);
+  // after seeing what it takes, "lets do 102 kg": 102 by Jan 31 from 118.7 kg
+  // that day, food 1,200 a day until then, 95 by Feb 28 kept. Phase 3 as
   // planned on Dec 6 is HISTORY, cut at Dec 13 (p5h_3b; targetKg 118.416
   // keeps those eight days at their real ~2,391/day). From Dec 14: 118.7 ->
-  // 99 in the 49 days to Jan 31, ~3,096 kcal/day on average, round targets
-  // 115/110/105/99 with days in proportion to the kilos (9/12/13/15: phases
-  // 2,962-3,208 a day). At 1,000 kcal food and 2,650 resting that is ~2,070
-  // Watch active a day. Phase 7 (Feb 1-28, 99 -> 95) needs only ~1,100 a day
-  // and eats 1,400 again; its active target solves to 0.
+  // 102 in the 49 days to Jan 31, ~2,624 kcal/day on average, round targets
+  // 115/110/105/102 with days in proportion to the kilos (11/15/14/9: phases
+  // 2,567-2,750 a day). At 1,200 kcal food and 2,650 resting that is
+  // ~1,600-1,860 Watch active a day. Phase 7 (Feb 1-28, 102 -> 95, ~1,925 a
+  // day) eats 1,400 again.
   ...[
     [1,"2026-10-27","2026-11-12",130,125,7],
     [2,"2026-11-13","2026-11-30",125,120,7],
     ["h_3","2026-12-01","2026-12-05",120,118.611,7],
     ["h_3b","2026-12-06","2026-12-13",120.9,118.416,8],
-    [3,"2026-12-14","2026-12-22",118.7,115,9,1000],
-    [4,"2026-12-23","2027-01-03",115,110,9,1000],
-    [5,"2027-01-04","2027-01-16",110,105,9,1000],
-    [6,"2027-01-17","2027-01-31",105,99,9,1000],
-    [7,"2027-02-01","2027-02-28",99,95,9],
+    [3,"2026-12-14","2026-12-24",118.7,115,9,1200],
+    [4,"2026-12-25","2027-01-08",115,110,9,1200],
+    [5,"2027-01-09","2027-01-22",110,105,9,1200],
+    [6,"2027-01-23","2027-01-31",105,102,9,1200],
+    [7,"2027-02-01","2027-02-28",102,95,9],
   ].map(([n,start,plannedEnd,startKg,targetKg,version,eat])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
     name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)",
     ...(typeof n==="number"?{}:{history:true}),
