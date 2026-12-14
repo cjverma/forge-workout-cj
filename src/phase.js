@@ -206,8 +206,27 @@ export function restDaysPerWeek(dateIso){return dateIso&&dateIso>=SUN_WORKOUT_TA
 // training days (Sunday stays 1,200). eatKcalAvg below is NOT changed: it is
 // what the Watch active target is solved from, so the active targets stay
 // exactly where they were and the extra 100 kcal is extra deficit.
+// Fast day (Dec 14 2026, the user: "for fast days, lower workout requirement
+// too. Once a week lets do fasting"). The old shock-day switch
+// (nutrition.days[d].shockProtocol, synced as nutrition_day_meta.shock) marks
+// it; from FAST_FROM a marked day eats 0 and the Watch active target is solved
+// against 0 food, so the day's planned deficit is unchanged and the target
+// drops to about 0 (skipping 1,200 kcal of food covers it). One a Mon-Sun
+// week (fastDayInWeek). Earlier shock days keep their old 1,200 meaning.
+export const FAST_FROM="2026-12-14",FAST_LOAD=0.7;
+export function isFastDay(dateIso){
+  if(!dateIso||dateIso<FAST_FROM)return false;
+  try{return !!phaseStore()?.nutrition?.days?.[dateIso]?.shockProtocol;}catch(_){return false;}
+}
+// The fast day already used in dateIso's Mon-Sun week, other than dateIso.
+export function fastDayInWeek(dateIso){
+  const dow=(new Date(dateIso+"T12:00:00Z").getUTCDay()+6)%7;
+  for(let i=0;i<7;i++){const d=addDaysIso(dateIso,i-dow);if(d!==dateIso&&isFastDay(d))return d;}
+  return null;
+}
 export const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 export function eatKcalFor(p,dateIso){
+  if(isFastDay(dateIso))return 0;
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
   if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
@@ -275,7 +294,7 @@ export function phaseActiveTargets(p,dateIso){
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
   const resting=restingForPhase(p,dateIso);
-  const blended=Math.max(0,(req-resting+eatKcalAvg(p,dateIso))/activeMult(dateIso));
+  const blended=Math.max(0,(req-resting+(isFastDay(dateIso)?0:eatKcalAvg(p,dateIso)))/activeMult(dateIso));
   // A rest day is 3/7 of a training day: 7 x blended = (7-r) x w + r x 3w/7,
   // so w = 49 x blended / (49 - 4r); r=1 is the old 49/45, r=0 is blended.
   const r=restDaysPerWeek(dateIso);

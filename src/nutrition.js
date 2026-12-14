@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { ACTIVE_MULT, USER, actualDeficit, loggedResting, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3 } from "./phase.js";
+import { ACTIVE_MULT, USER, actualDeficit, loggedResting, activeCalibration, activeMult, dayDeficitCheck, eatKcalFor, calcBMR, calcTarget, isoDate, isoToday, latestWeightLog, phaseActiveTargets, phaseFor, phaseRequiredDeficit, proteinTargetG, restingFor, restingForPhase, weekCountFrom, phaseReached, avg3, isFastDay, fastDayInWeek, FAST_FROM } from "./phase.js";
 import { esc, fmtDate, mdLite, showToast, icon} from "./ui.js";
 import { save } from "./state.js";
 import { API_CFG, queueDayMeta, queueMutation, queueSettings } from "./sync.js";
@@ -205,7 +205,10 @@ export function renderNutrition(){
   const active=day.active||0;
   const totalBurn=resting+Math.round(active*activeMult(date));
   const {target,phase}=calcTarget(resting,Math.round(active*activeMult(date)),date);
-  const shock=day.shockProtocol;
+  // A shock day before FAST_FROM keeps its old 1,200 target; from then the
+  // switch is the weekly fast day, which the engine itself plans (food 0,
+  // Watch active solved for the day's deficit), so nothing is special here.
+  const shock=day.shockProtocol&&date<FAST_FROM, fast=isFastDay(date);
   const finalTarget=shock?1200:target;
   const items=day.items||[];
   const consumed=items.reduce((s,i)=>s+i.kcal,0);
@@ -291,7 +294,7 @@ export function renderNutrition(){
           ${planDef!=null?`<div class="nut-ring-sub">plan: ${planDef.toLocaleString()}</div>`:""}
         </div>
       </div>
-      <div class="food-line"><b>Food:</b> ${consumed.toLocaleString()} of ${finalTarget.toLocaleString()}, ${overKcal>0?`${overKcal.toLocaleString()} kcal over`:`${remaining.toLocaleString()} kcal remaining`}${shock?", shock day":""}</div>
+      <div class="food-line"><b>Food:</b> ${consumed.toLocaleString()} of ${finalTarget.toLocaleString()}, ${overKcal>0?`${overKcal.toLocaleString()} kcal over`:`${remaining.toLocaleString()} kcal remaining`}${shock?", shock day":fast?", fast day":""}</div>
       ${phase?(()=>{
         // Active compliance: how much active is ACTUALLY still needed today,
         // not the planned target assuming you eat the full budget. The
@@ -342,7 +345,10 @@ export function renderNutrition(){
           ${cell("Sodium",`${sodium.toLocaleString()}<i>mg</i>`,bar(sodium,SODIUM_LIMIT,true,"mg"))}
         </div>`;
       })()}
-      ${ro?"":`<button class="shock-btn${shock?" active":""}" onclick="toggleShock('${date}')">${shock?`${icon("bolt",18)} Shock day active, tap to disable`:`${icon("bolt",18)} Shock day, 1,200 kcal`}</button>`}
+      ${ro?"":date<FAST_FROM?`<button class="shock-btn${shock?" active":""}" onclick="toggleShock('${date}')">${shock?`${icon("bolt",18)} Shock day active, tap to disable`:`${icon("bolt",18)} Shock day, 1,200 kcal`}</button>`
+        :fast?`<button class="shock-btn active" onclick="toggleShock('${date}')">${icon("bolt",18)} Fast day on, tap to turn off</button>`
+        :fastDayInWeek(date)?`<div class="fast-used">This week's fast day: ${fmtDate(fastDayInWeek(date))}. One a week.</div>`
+        :`<button class="shock-btn" onclick="toggleShock('${date}')">${icon("bolt",18)} Fast day: no food, lighter workout</button>`}
     </div>
 
     <!-- Food log card -->
@@ -490,7 +496,10 @@ function dropPR(cid){
 }
 window.dropPR=dropPR;
 function toggleShock(date){
-  if(nutLocked(date))return;const day=getDayData(date);day.shockProtocol=!day.shockProtocol;save();queueDayMeta(date,["shock"]);renderNutrition();}
+  if(nutLocked(date))return;const day=getDayData(date);
+  // One fast day a Mon-Sun week (Dec 14, the user: "once a week").
+  if(!day.shockProtocol&&date>=FAST_FROM){const used=fastDayInWeek(date);if(used){showToast(`This week's fast day is ${fmtDate(used)}. One a week.`);return;}}
+  day.shockProtocol=!day.shockProtocol;save();queueDayMeta(date,["shock"]);renderNutrition();}
 function openFood(){_foodChatOpen=true;_pendingFood=null;renderNutrition();setTimeout(()=>{const ta=document.getElementById("foodTa");if(ta)ta.focus();},50);}
 function closeFood(){_foodChatOpen=false;_foodDraftText="";_foodDraftMealName="";renderNutrition();}
 let _dietRevBusy=false;

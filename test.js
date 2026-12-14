@@ -208,7 +208,7 @@ function mkEngine(Sstub) {
   // rule rather than the old hardcoded Sunday, so the deficit assertions below
   // are checked against what actually ships.
   const fn = new Function("S", "USER", "ACTIVE_MULT", "isoDate", "isoToday", "calcBMR", "latestWeightLog", "isGymRestDay",
-    engineMatch[1] + `;return {PHASES,phaseFor,phaseState,effectiveEnd,curveWeights,phaseCurveKg,phaseCorridor,phaseDayDeficit,phaseActiveTarget,phaseActiveTargets,phaseRequiredDeficit,restingFor,restingForPhase,bankedDays,weightVsCurve,sevenDayAvg,projectedFinish,addDaysIso,daysBetween,getPhaseRun,dayDeficitCheck,activeCalibration,activeMult,eatKcalFor};`);
+    engineMatch[1] + `;return {PHASES,phaseFor,phaseState,effectiveEnd,curveWeights,phaseCurveKg,phaseCorridor,phaseDayDeficit,phaseActiveTarget,phaseActiveTargets,phaseRequiredDeficit,restingFor,restingForPhase,bankedDays,weightVsCurve,sevenDayAvg,projectedFinish,addDaysIso,daysBetween,getPhaseRun,dayDeficitCheck,activeCalibration,activeMult,eatKcalFor,isFastDay,fastDayInWeek};`);
   return fn(Sstub, USERstub, 0.75,
     d => d.toLocaleDateString("en-CA", { timeZone: "America/Toronto" }),
     () => "2026-07-28",
@@ -325,6 +325,20 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
       C.activeMult("2026-12-07") === 0.7 && C.activeMult("2026-11-30") === 0.7 && C.activeMult("2026-11-10") === 0.75, JSON.stringify({ d7: C.activeMult("2026-12-07"), cal: late.mult }));
     ok("the rest day needs no workout to count",
       D.dayDeficitCheck("2026-11-01", false).complete === true);
+  }
+  // Dec 14 (user): "for fast days, lower workout requirement too. Once a week
+  // lets do fasting". The shock switch is the fast day from Dec 14: food 0,
+  // the Watch active target solved against 0 food (the day's plan unchanged).
+  {
+    const F = mkEngine({ nutrition: { weights: {}, days: { "2026-12-16": { shockProtocol: true }, "2026-12-10": { shockProtocol: true } } } });
+    const p3 = F.PHASES.find((p) => p.id === "p5_3"), h = F.PHASES.find((p) => p.id === "p5h_3b");
+    ok("a fast day (Dec 16) eats 0 and its Watch active target drops to keep the day's plan (~0); the next day is normal",
+      F.isFastDay("2026-12-16") && F.eatKcalFor(p3, "2026-12-16") === 0 && F.phaseActiveTarget(p3, "2026-12-16") === 0 &&
+      F.eatKcalFor(p3, "2026-12-17") === 1200 && Math.abs(F.phaseActiveTarget(p3, "2026-12-17") - 1629) <= 2 &&
+      F.phaseDayDeficit(p3, "2026-12-16") >= F.phaseRequiredDeficit(p3), JSON.stringify({ a: F.phaseActiveTarget(p3, "2026-12-16"), d: F.phaseDayDeficit(p3, "2026-12-16") }));
+    ok("a shock day before Dec 14 is not a fast day (Dec 10 keeps its targets), and one fast day a Mon-Sun week is found from any day of it",
+      !F.isFastDay("2026-12-10") && F.eatKcalFor(h, "2026-12-10") === 1400 &&
+      F.fastDayInWeek("2026-12-14") === "2026-12-16" && F.fastDayInWeek("2026-12-20") === "2026-12-16" && F.fastDayInWeek("2026-12-16") === null && F.fastDayInWeek("2026-12-21") === null);
   }
   ok("phase 1 is 17 days at ~2,265, phase 2 18 days at ~2,139",
     Math.abs(E.phaseRequiredDeficit(P5[1]) - 2139) <= 1 && E.daysBetween(P5[1].start, P5[1].plannedEnd) === 17 &&
@@ -1146,6 +1160,15 @@ ok("no leftover hardcoded 130/143/160/190 protein numbers at the old sites",
 // state server-side) — it's a documented, hand-synced mirror, matching how
 // GOALS.targetKg/goalDate already work in this file. Just check it was
 // actually re-synced, not left stale.
+{
+  const N = readFileSync("src/nutrition.js", "utf8"), W = readFileSync("src/workout.js", "utf8");
+  ok("the fast day: one a week (toggle refuses a second, the card names the week's one), button from Dec 14, old shock days keep 1,200",
+    /if\(!day\.shockProtocol&&date>=FAST_FROM\)\{const used=fastDayInWeek\(date\);if\(used\)/.test(N) && /This week's fast day: /.test(N) &&
+    /Fast day: no food, lighter workout/.test(N) && /const shock=day\.shockProtocol&&date<FAST_FROM, fast=isFastDay\(date\);/.test(N));
+  ok("a fast day's workout: one set off each lift, 70% of the working weight (not stacked on a light Sunday), no rep-ceiling raise, never 'last time' for a normal day, with a banner",
+    /isFastDay\(dayIso\(d\)\)\?fastDayProg\(p1\):p1/.test(W) && /_sunLight\?SUN_LIGHT_LOAD:_fast\?FAST_LOAD:1/.test(W) &&
+    /_flare\|\|_sunLight\|\|_fast\?null:maxRepsOf/.test(W) && /\|\|fastKeys\.has\(key\)/.test(W) && /Fast day: one set less on each lift/.test(W));
+}
 ok("server diet-review cron mirror re-synced (95 by 2027-02-28, re-planned Dec 14 from 118.7 kg for 102 by Jan 31 at ~2,624/day on 1,200 kcal, Sunday a training day, five habits, protein snapshot)",
   /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-02-28"/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) &&
   /Re-planned again Dec 14 2026 from 118\.7 kg/.test(CRON_SRC) && /102 kg by Jan 31 2027/.test(CRON_SRC) && /~2,624 kcal\/day/.test(CRON_SRC) && /Eat 1,200 kcal EVERY day/.test(CRON_SRC) && /Sunday is a training day/.test(CRON_SRC) && /five habits/.test(CRON_SRC) &&
@@ -1853,7 +1876,7 @@ ok("the longest streak is recomputed in weeks, not accumulated",
       !REAL_IS_BANNED("Glute Bridge") && !REAL_IS_BANNED("Glute Bridge (Modified)") && !REAL_IS_BANNED("Single-Leg Leg Curl") &&
       /weighted glute bridge, hip thrust/i.test(readFileSync("api/_shared.js", "utf8")) && /weighted\\s\*glute\\s\*bridge/.test(plan));
     ok("a retired exercise with sets logged that day stays on the card list",
-      /function keepRetiredLogged\(p,d\)/.test(WORKOUT) && /keepRetiredLogged\(flareActive/.test(WORKOUT));
+      /function keepRetiredLogged\(p,d\)/.test(WORKOUT) && /keepRetiredLogged\(isFastDay\(dayIso\(d\)\)\?fastDayProg\(p1\):p1,d\)/.test(WORKOUT));
   }
 
   // Recovery-gap audit (Sep 2026): four exercises were re-hitting a muscle

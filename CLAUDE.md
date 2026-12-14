@@ -390,6 +390,20 @@ the Watch active target is solved against 1,200: ~1,600-1,860 a day);
 phase 7 Feb 1-28 (102 -> 95, ~1,925/day) eats 1,400 again (~1,110 active).
 The Dec 6 numbers above are the previous plan.
 
+**The weekly fast day (Dec 14 2026)** (the user: "for fast days, lower
+workout requirement too. Once a week lets do fasting"; picked a button, 0
+kcal, keep the day's plan). The old shock-day switch (`shockProtocol`,
+synced as `nutrition_day_meta.shock`) IS the fast day from `FAST_FROM`
+(`isFastDay`/`fastDayInWeek` in `src/phase.js`): food target 0 and the Watch
+active target solved against 0 food (`phaseActiveTargets`), so the day's
+planned deficit holds and the target is about 0. One per Mon-Sun week:
+`toggleShock` refuses a second and the card shows "This week's fast day:".
+The Workout that day (`fastDayProg`, `FAST_LOAD` in `src/workout.js`): one
+set off each lift (min 1), 70% of the working weight (not stacked on a light
+Sunday), no rep-ceiling raise, a banner, and like a light Sunday it is never
+"last time" for a normal day (`fastSessionKeys`). Shock days before Dec 14
+keep their old 1,200 food target.
+
 **Resting 2,650 from Dec 8 2026** (the user: "placeholder value that stays as
 default unless value received through api is more than 2650";
 `RESTING_CUT_FROM`/`RESTING_CUT_KCAL`, `plannedResting`, `loggedResting` in
