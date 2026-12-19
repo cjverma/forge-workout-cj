@@ -2364,6 +2364,12 @@ ok("the longest streak is recomputed in weeks, not accumulated",
             /req\.query && req\.query\.week\) === "last"/.test(EM2) && /buildWeeklyReport\(\{ state: S, coach, now \}\)/.test(EM2) &&
             /cron-weekly-email\?week=last/.test(ST2) && /onclick="emailWeekReport\(\)"/.test(ST2) && dow === 2);
         }
+        {
+          const WK = readFileSync("src/workout.js", "utf8");
+          ok("the unit check compares with the LAST weight lifted (this session's previous set, else last time's heaviest), not a usual that sinks under light days (Dec 19)",
+            /const prevSet=\(ctx\.getS\(\)\.sessions\[key\]\?\.\[exId\]\?\.sets\|\|\[\]\)\.slice\(0,i\)/.test(WK) && /const last=prevSet\?null:lastSessionEx\(exId\)/.test(WK) &&
+            /const usual=lastKg\|\|\(recentUsualKg/.test(WK) && /"your last set":lastKg\?"last time"/.test(WK));
+        }
         ok("0.2 kg off the line is ON plan in the email (good tone, not orange), the app's 0.5 kg deadband",
             /else if \(vs\.diff > -0\.5\) \{ verdict = `On plan for \$\{target\} kg, /.test(WR) && /tone = "good"; \}\n  else if \(vs\.diff > -1\)/.test(WR));
         }

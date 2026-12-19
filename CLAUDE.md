@@ -1214,7 +1214,7 @@ entries at or above it are deleted and the next real best is recovered; `findUni
 (`openUnitReview`, Settings, and once a day after launch) offer Convert / Keep
 per past set and `rebuildPRsFor()` the exercise; and the unit is printed in
 every weight box, with new entries defaulting to the unit last used on that
-exercise (`defaultUnit`, persisted by `ensure()`). "Usual" is the LOWER
+exercise (`defaultUnit`, persisted by `ensure()`). **The reference is the LAST weight lifted** (Dec 19, the user: 36 kg asked "almost double your usual" every session; "it should be dependent on last set weight"): the previous ticked set in this session, else the heaviest set last time (`lastSessionEx`, so never a light Sunday or fast day), and the sheet says "your last set" / "last time". Only with neither: "Usual" is the LOWER
 QUARTILE of the sets from the 3 sessions NEAREST in date (`recentUsualKg`; Nov 5:
 against all history, a warm-up that grew 45 -> 96 kg had its own pre-filled
 91 kg called a typo), so a run of mis-typed sets cannot redefine it. A light
