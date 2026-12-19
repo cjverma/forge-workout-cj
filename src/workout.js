@@ -2008,8 +2008,17 @@ function unitAskClose(){document.getElementById("unitAsk")?.classList.remove("sh
 function checkUnitOnLog(key,exId,i,sd,ex,wEl){
   if(getHoist(key,exId))return false;
   const cid=canonicalId(exId),unit=getExUnit(key,exId),w=Number(sd.weight);
-  const others=loggedSetsKg(cid).filter(s=>!(s.key===key&&s.exId===exId&&s.i===i));
-  const usual=recentUsualKg(others,key)??hintMidKg(ex.hint);
+  // Compared with the LAST weight lifted (Dec 19, the user: 36 kg asked
+  // "almost double your usual" every session, "it should be dependent on last
+  // set weight"): the previous ticked set in this session, else the heaviest
+  // set last time (never a light Sunday or fast day). The 3-session lower
+  // quartile only when there is neither: it sank under 70% days and warm-ups.
+  const prevSet=(ctx.getS().sessions[key]?.[exId]?.sets||[]).slice(0,i).filter(st=>st&&st.done&&Number(st.weight)>0).pop();
+  const last=prevSet?null:lastSessionEx(exId);
+  const lastKg=prevSet?toKg(prevSet.weight,unit):last?.kgSets?.length?Math.max(...last.kgSets.map(s2=>s2.kg)):null;
+  const others=lastKg?null:loggedSetsKg(cid).filter(s=>!(s.key===key&&s.exId===exId&&s.i===i));
+  const usual=lastKg||(recentUsualKg(others,key)??hintMidKg(ex.hint));
+  const vs=prevSet?"your last set":lastKg?"last time":"your usual";
   const kg=toKg(w,unit);if(!usual||!kg)return false;
   const sus=unitSuspect(kg,unit,usual),typo=!sus&&unit==="lbs"&&kg/usual>=UNIT_HI;
   if(!sus&&!typo)return false;
@@ -2021,14 +2030,14 @@ function checkUnitOnLog(key,exId,i,sd,ex,wEl){
   const edit=()=>{const el=document.getElementById(`wi-${exId}-${i}`);if(el){el.focus();el.select?.();}};
   if(sus==="kg"){
     const conv=r1(w/LB_TO_KG);
-    openAsk({title:`Only ${w} lbs?`,sub:`That's well under your usual ~${usualShown} lbs on ${name}. Light day, or did the box mean kg?`,
+    openAsk({title:`Only ${w} lbs?`,sub:`That's well under ${vs==="your usual"?"your usual ~":vs+", "}${usualShown} lbs on ${name}. Light day, or did the box mean kg?`,
       keep:`Light day, keep ${w} lbs`,fix:`It was ${w} kg (${conv} lbs)`,
       onKeep:()=>{keep();showToastBig(`Logged ${w} lbs. Easy days count too.`);},
       onFix:()=>{const d=sdNow();if(d){d.weight=String(conv);const el=document.getElementById(`wi-${exId}-${i}`);if(el)el.value=d.weight;}retick();}});
     return true;
   }
   const x=kg/usual,how=x>=4?`${Math.round(x)} times`:x>=2.2?"More than double":x>=1.7?"Almost double":"Way above";
-  const o={title:`Whoa, ${w} ${ul}?!`,sub:`${how} your usual ~${usualShown} ${ul} on ${name}. If you really moved that, that's a monster set.`,
+  const o={title:`Whoa, ${w} ${ul}?!`,sub:`${how} ${vs==="your usual"?"your usual ~":vs+", "}${usualShown} ${ul} on ${name}. If you really moved that, that's a monster set.`,
     keep:`Yes, I lifted ${w} ${ul}`,edit:"Fix the number",
     onKeep:()=>{keep();showToastBig(`Monster set logged: ${w} ${ul}. Keep that form tight.`);},onEdit:edit};
   if(sus==="lbs"){const conv=r1(w*LB_TO_KG);o.fix=`Oops, it was ${w} lb (${conv} kg)`;
