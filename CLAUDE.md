@@ -415,7 +415,7 @@ too). At this pace the old dates land at ~108.7 kg (Jan 31) and ~101.0 (Feb
 information intensive, too overwhelming"): `FEATURES.goalDetail`,
 `goalHabits`, `deficitDetail` are off. The goal card shows the progress bar,
 the checkpoints and Review my progress; the weekly deficit card is collapsed
-and shows its total, the week's weight goal and the day rows. The habit rows
+and shows its total, two weight lines (the user: "Goal as of today, calculate at 12:00 am Toronto time" and "Goal end of week": the plan line today and on this Sunday; the detailed "Weight this week" row is behind `deficitDetail`) and the day rows. The habit rows
 stay in the Insights drawer. Don't re-add unasked.
 
 **The weekly fast day (Dec 14 2026)** (the user: "for fast days, lower

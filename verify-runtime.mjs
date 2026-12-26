@@ -730,7 +730,7 @@ try {
     note("the Insights drawer shows targets hit this week and the score (Nov 3 at 2,600 kcal is logged but not on target)",
       /Targets Hit This Week/.test(dr) && /Food at or under target\s*2 of 3 so far\. Goal: all 7 days\s*1 missed/.test(dr) && /Watch active target met.{0,60}(\d+ missed|\d+ to go)/.test(dr) && /Weigh-ins.{0,60}Goal: 5 of 7 days/.test(dr) && /\d+%\s*Score so far/.test(dr), dr.slice(dr.indexOf("Targets"), dr.indexOf("Targets") + 400));
     note("this week's weight goal now lives in the weekly deficit card only: the plan line on Sunday (126.3 kg by Sun)",
-      /Weight this week/.test(txt) && /Goal 126\.3 kg by Sun/.test(txt), (txt.match(/Weight this week.{0,120}/) || [""])[0]);
+      /Goal end of week\s*126\.3 kg/.test(txt), (txt.match(/Goal today.{0,120}/) || [""])[0]);
     note("the hidden goal extras stay hidden (pause, verdict, banked, drift)", !/Pause phase|Accept current result|Banked|Mid-phase drift/.test(txt));
     await page.close();
   }
@@ -759,8 +759,8 @@ try {
     note("the weekly deficit tracker counts every day with food and active, a skipped workout included (Nov 29)",
       /3 of 3 days counted/.test(txt) && !/no resting/.test(txt) && !/No workout/.test(txt) && /Counted tomorrow/.test(txt) && !/Watch check: counting/.test(txt) &&
       !/The week needs/.test(txt) && !/Last 4 weeks/.test(txt) && !/undefined|NaN|null/.test(txt), txt.slice(0, 400));
-    note("weight this week: the goal by Sunday (the plan line) and how much of it is done, from the last weigh-in before Monday (Dec 10)",
-      /Weight this week\s*1\.4 of 3\.1 kg lost\. Goal 126\.3 kg by Sun, 3\.1 kg down from 129\.4 \(Sat\)\. Now 128\.0 \(Wed\)\s*1\.7 kg to go/.test(txt), (txt.match(/Weight this week.{0,160}/) || [""])[0]);
+    note("the week's weight is two lines (Dec 26): the plan line today (Thu Nov 5, 127.0) and on Sunday (126.3)",
+      /Goal today\s*127\.\d kg/.test(txt) && /Goal end of week\s*126\.3 kg/.test(txt) && !/Weight this week/.test(txt), (txt.match(/Weight this week.{0,160}/) || [""])[0]);
     await page.close();
   }
 

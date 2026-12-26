@@ -7314,8 +7314,18 @@ function weekDeficitHtml(){
     const short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"});
     const sub=`Goal ${goal.toFixed(1)} kg by Sun, ${need>0?need.toFixed(1)+" kg down":"hold"} from ${start.toFixed(1)} (${short(w0k)})`+(nowK?`. Now ${now.toFixed(1)} (${short(nowK)})`:". No weigh-in this week yet");
     const val=lost>=0?`${lost.toFixed(1)} of ${Math.max(0,need).toFixed(1)} kg lost`:`${Math.abs(lost).toFixed(1)} kg up`;
+    // Dec 26 (the user: "too information dense"): one short caption, the
+    // goal; the start/now detail only with FEATURES.deficitDetail.
     weightLine=left<=0?gapRow("done",lbl,`${lost.toFixed(1)} kg lost, goal met`,sub)
       :gapRow("open",lbl,`${left.toFixed(1)} kg ${lastMode?"missed":"to go"}`,val+". "+sub);
+  }
+  // Two lines (Dec 26, the user): the plan line as of 12:00 AM Toronto today
+  // (phaseCurveKg at today's date counts the days before it) and on this
+  // week's Sunday. The detailed row above only with FEATURES.deficitDetail.
+  if(!FEATURES.deficitDetail){
+    const thisSun=addDaysIso(thisMon,6),pT=phaseFor(t),pS=phaseFor(thisSun)||pT;
+    const kgAt=(ph,d)=>ph?(Math.round(phaseCurveKg(ph,d)*10)/10).toFixed(1)+" kg":"·";
+    weightLine=line("Goal today",kgAt(pT,t))+line("Goal end of week",kgAt(pS,thisSun));
   }
   // Fixed 70% (Nov 30, the user): the weight trend no longer changes it.
   const calLine=`Watch check: counting ${Math.round(activeMult(t)*100)}% of the Watch's active calories. It stays fixed.`;
