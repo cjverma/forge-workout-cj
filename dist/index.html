@@ -2677,6 +2677,13 @@ const FEATURES={
   goalWeekSummary:false,  // last week's summary box
   goalBanked:false,       // "Banked / Behind schedule" days row
   goalDrift:false,        // mid-goal drift warning
+  // Food tab Progress, cut down Dec 26 2026 (the user: "too information
+  // intensive, too overwhelming"). The goal card keeps its progress bar, the
+  // checkpoints and Review my progress; the weekly deficit keeps its total,
+  // the week's weight goal and the day rows, collapsed by default.
+  goalDetail:false,       // goal card: this week's goal row, latest weight box, plan-vs-weigh-in row
+  goalHabits:false,       // goal card: the five "This week" habit rows (still in the Insights drawer)
+  deficitDetail:false,    // weekly deficit: the explainer line, the Watch 70% line, Last 4 weeks
   progressCharts:false,   // Settings: Volume This Week + Progress group
   prList:false,           // Personal Records section in the Insights drawer
 };
@@ -3012,7 +3019,7 @@ document.addEventListener("focusout", (e) => {
 
 
 // Personal constants · never rendered in UI
-const USER={birthDate:new Date(1995,7,1),weightKg:130,targetKg:95,heightCm:190.5,sex:"M",goalDate:new Date(2027,1,28)};
+const USER={birthDate:new Date(1995,7,1),weightKg:130,targetKg:95,heightCm:192,sex:"M",goalDate:new Date(2027,2,22)};
 const ACTIVE_MULT=0.75;
 
 function isoDate(d){return d.toLocaleDateString("en-CA",{timeZone:"America/Toronto"});}
@@ -3042,7 +3049,9 @@ function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-USER.targ
 // on phaseActiveTarget below.
 // The user's hard goals. The phases above are the steps; these are what the
 // card and the AI review hold every phase to.
-const GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
+// Dec 26 2026 (the user: "recalculate target based on current weight and
+// time it will take to reach there"): the dates follow the burn plan below.
+const GOAL_CHECKPOINTS=[{kg:102,by:"2027-02-24"},{kg:95,by:"2027-03-22"}];
 const PHASES=[
   {id:"phase_1",version:2,strategy:"fat_loss",curve:"front_loaded",
    start:"2026-07-28",plannedEnd:"2026-09-07",startKg:140,targetKg:128,
@@ -3107,18 +3116,27 @@ const PHASES=[
   // 2,567-2,750 a day). At 1,200 kcal food and 2,650 resting that is
   // ~1,600-1,860 Watch active a day. Phase 7 (Feb 1-28, 102 -> 95, ~1,925 a
   // day) eats 1,400 again.
+  // Dec 26 (user, weigh-in 118.9): "EAT WHAT I BURN" (see BURN_FROM below):
+  // resting is BMR from weight and height, the day's deficit IS that resting
+  // burn, food allowed = 70% of the Watch active. Phase 3 as planned on Dec 14
+  // (not reached, ended Dec 24) and Dec 25 of phase 4 are HISTORY (p5h_3c,
+  // p5h_4; 114.6666 keeps Dec 25 at its 2,567). From Dec 26 the line is
+  // re-timed from 118.9 at BMR-sized days (~2,240 falling to ~2,000 at 95):
+  // 115 Jan 8, 110 Jan 26, 105 Feb 13, 102 Feb 24, 95 Mar 22.
   ...[
     [1,"2026-10-27","2026-11-12",130,125,7],
     [2,"2026-11-13","2026-11-30",125,120,7],
     ["h_3","2026-12-01","2026-12-05",120,118.611,7],
     ["h_3b","2026-12-06","2026-12-13",120.9,118.416,8],
-    [3,"2026-12-14","2026-12-24",118.7,115,9,1200],
-    [4,"2026-12-25","2027-01-08",115,110,9,1200],
-    [5,"2027-01-09","2027-01-22",110,105,9,1200],
-    [6,"2027-01-23","2027-01-31",105,102,9,1200],
-    [7,"2027-02-01","2027-02-28",102,95,9],
-  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
-    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)",
+    ["h_3c","2026-12-14","2026-12-24",118.7,115,9,1200,"Phase 3 of 7: 115 kg by Dec 24 (third plan)"],
+    ["h_4","2026-12-25","2026-12-25",115,114.6666,9,1200,"Phase 4 of 7: 110 kg by Jan 8 (third plan)"],
+    [3,"2026-12-26","2027-01-08",118.9,115,10],
+    [4,"2027-01-09","2027-01-26",115,110,10],
+    [5,"2027-01-27","2027-02-13",110,105,10],
+    [6,"2027-02-14","2027-02-24",105,102,10],
+    [7,"2027-02-25","2027-03-22",102,95,10],
+  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat,hname])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
+    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:hname||(n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)"),
     ...(typeof n==="number"?{}:{history:true}),
     version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:eat||1500,eatKcalRest:eat||1200,restingKcal:2700})),
 ];
@@ -3233,9 +3251,32 @@ function fastDayInWeek(dateIso){
   for(let i=0;i<7;i++){const d=addDaysIso(dateIso,i-dow);if(d!==dateIso&&isFastDay(d))return d;}
   return null;
 }
+// EAT WHAT I BURN (Dec 26 2026, the user: "set deficit daily to 2200, also
+// calculate BMR automatically based on weight and height, no following watch;
+// active calories stays at 70%; I can only eat what I burn"; then "my resting
+// calorie will always be my deficit", no minimum). From BURN_FROM:
+// - resting = BMR (Mifflin-St Jeor, 192 cm, age on the day, the latest
+//   weigh-in on or before it), never the Watch's resting figure;
+// - the day's planned deficit = that resting burn (~2,240 at 118.9 kg);
+// - food allowed = 70% of the day's Watch active (0 until active is logged);
+// - the "active target" is the day's logged active, so every "active needed"
+//   (target + (eaten - food)/70%) reads eaten/70%: burn that to cover the food.
+// A fast day still eats 0. Earlier days keep their own targets.
+const BURN_FROM="2026-12-26";
+function isBurnDay(dateIso){return !!dateIso&&dateIso>=BURN_FROM;}
+function ageOn(dateIso){const t=new Date(dateIso+"T12:00:00Z"),b=USER.birthDate;let a=t.getUTCFullYear()-b.getFullYear();if(t.getUTCMonth()<b.getMonth()||(t.getUTCMonth()===b.getMonth()&&t.getUTCDate()<b.getDate()))a--;return a;}
+function weightOn(dateIso){
+  const ws=phaseStore()?.nutrition?.weights||{};
+  const k=Object.keys(ws).filter(d=>d<=dateIso&&ws[d]!=null&&Number.isFinite(Number(ws[d]))).sort().pop();
+  return k?Number(ws[k]):118.9;
+}
+function bmrOn(dateIso){return Math.round(10*weightOn(dateIso)+6.25*USER.heightCm-5*ageOn(dateIso)+5);}
+function dayActive(dateIso){const v=Number(phaseStore()?.nutrition?.days?.[dateIso]?.active);return Number.isFinite(v)&&v>0?v:0;}
+function burnFood(dateIso){return isFastDay(dateIso)?0:Math.round(activeMult(dateIso)*dayActive(dateIso));}
 const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 function eatKcalFor(p,dateIso){
   if(isFastDay(dateIso))return 0;
+  if(isBurnDay(dateIso))return burnFood(dateIso);
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
   if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
@@ -3259,10 +3300,12 @@ function eatKcalAvg(p,dateIso){const r=restDaysPerWeek(dateIso);return p.eatKcal
 // and targets never move.
 const RESTING_CUT_FROM="2026-12-08",RESTING_CUT_KCAL=2650;
 function plannedResting(p,dateIso){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   if(p.restingKcal==null)return null;
   return /^p5h?_/.test(p.id)&&dateIso&&dateIso>=RESTING_CUT_FROM?RESTING_CUT_KCAL:p.restingKcal;
 }
 function restingForPhase(p,dateIso){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   if(p.restingKcal!=null)return plannedResting(p,dateIso);
   // A manually entered resting-calorie override (saveBurn's "resting" field,
   // src/nutrition.js) already fed the display's actual-deficit line via
@@ -3299,6 +3342,7 @@ function restingDefaultFor(dateIso){
 // two hand-picked boundaries, and self-corrects if a weigh-in comes in
 // lighter or heavier than expected rather than silently drifting off target.
 function phaseActiveTargets(p,dateIso){
+  if(isBurnDay(dateIso)){const a=isFastDay(dateIso)?0:Math.round(dayActive(dateIso));return{workout:a,rest:a};}
   if(p.activeTargetWorkout!=null&&p.activeTargetRest!=null)
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
@@ -3339,8 +3383,9 @@ function dayDeficitCheck(dateIso,trained){
   // standard over actual"). The plan side (expected) stays at 2,700: that is
   // what the targets were solved with. Only a phase without a standard
   // figure needs resting logged.
-  const fixed=p&&p.restingKcal!=null?Number(plannedResting(p,dateIso)):null;
-  const logged=Number(nd.restingOverride)>0?loggedResting(dateIso,nd):null;
+  const burn=isBurnDay(dateIso);
+  const fixed=burn?bmrOn(dateIso):p&&p.restingKcal!=null?Number(plannedResting(p,dateIso)):null;
+  const logged=!burn&&Number(nd.restingOverride)>0?loggedResting(dateIso,nd):null;
   const missing=[];
   if(!(eaten>0))missing.push("food");
   // No workout requirement (Nov 29, the user: "even if I don't hit start
@@ -3452,15 +3497,17 @@ function phaseRequiredDeficit(p){
   return Math.max(0,Math.round((p.startKg-p.targetKg)*7700/days));
 }
 
-function phaseDayDeficit(p,dateIso){return Math.round(restingForPhase(p,dateIso)+activeMult(dateIso)*phaseActiveTarget(p,dateIso)-eatKcalFor(p,dateIso));}
+function phaseDayDeficit(p,dateIso){if(isBurnDay(dateIso))return restingForPhase(p,dateIso);return Math.round(restingForPhase(p,dateIso)+activeMult(dateIso)*phaseActiveTarget(p,dateIso)-eatKcalFor(p,dateIso));}
 // The resting figure a day's ACTUAL deficit uses: the logged value, floored
 // at 2,650 from RESTING_CUT_FROM (null when nothing is logged).
 function loggedResting(dateIso,dayData){
+  if(isBurnDay(dateIso))return null; // BMR from weight and height, never the Watch
   const v=dayData&&dayData.restingOverride!=null&&dayData.restingOverride!==""?Number(dayData.restingOverride):null;
   if(v==null||!Number.isFinite(v))return null;
   return dateIso&&dateIso>=RESTING_CUT_FROM?Math.max(RESTING_CUT_KCAL,v):v;
 }
 function restingFor(dateIso,dayData){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   const lg=loggedResting(dateIso,dayData);
   if(lg!=null)return lg;
   const p=phaseFor(dateIso);
@@ -3772,7 +3819,7 @@ function buildPlanPayload(S, { now = new Date(), canonicalId } = {}) {
       equipment: GYM, program: buildProgramMeta(planMon), currentPlan: snap,
       prs: buildPRRecords(S, planMon, todayIso, canonicalId), approvedExercises: buildApprovedExercises(planMon),
       weightLog: Object.keys(ws).sort().slice(-8).map(d => ({ date: d, kg: ws[d] })),
-      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate), checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
+      goal: { targetKg: USER.targetKg, byDate: GOAL_CHECKPOINTS[GOAL_CHECKPOINTS.length - 1].by, checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
       // Dec 14: one fast day a week, picked on the day in the app, which then
       // lightens that day's session itself (one set less, 70% loads).
       fastDay: { perWeek: 1, food: 0, setsLess: 1, load: FAST_LOAD }
@@ -5860,7 +5907,7 @@ async function reviewToday(){
   // it inside the week, never prescribe late-night catch-up cardio, never
   // suggest more food once over, and name the cause with a fix for next time.
   const goals=GOAL_CHECKPOINTS.filter(c=>c.by>=facts.date).map(c=>`${c.kg} kg by ${fmtDate(c.by)}`).join(", then ");
-  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Feb 28 2027"} on a weekly deficit plan.
+  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Mar 22 2027"} on a weekly deficit plan.${isBurnDay(facts.date)?" From Dec 26 2026 the plan is EAT WHAT YOU BURN: resting is BMR, the day's deficit is that resting burn, and food allowed is 70% of the Watch active logged (no minimum). Food over that is covered only by more activity (status shows the active still needed).":""}
 Facts (all numbers are already worked out, use them as given): ${JSON.stringify(facts)}
 
 Rules:
@@ -6694,7 +6741,10 @@ function renderNutrition(){
         const lbl=aPct>=95?"Excellent":aPct>=80?"Good":"Needs improvement";
         const met=aPct>=95;
         const remain=Math.max(0,aTgt-active);
-        // Said as the gap, bold while open; faded once met (Oct 28).
+        // Said as the gap, bold while open; faded once met (Oct 28). Eat what
+        // you burn (Dec 26): the target IS the logged active, so "met" says
+        // nothing; the line shows only once food is over the 70% budget.
+        if(met&&isBurnDay(date))return"";
         return met?`<div class="act-line act-met">${icon("bolt",18)} Active target met: ${active.toLocaleString()} of ${aTgt.toLocaleString()} (${lbl})</div>`
           :`<div class="act-line">${icon("bolt",18)} <b>Active: ${remain.toLocaleString()} to go</b> <span>${active.toLocaleString()} of ${aTgt.toLocaleString()}, ${aPct}% (${lbl})</span></div>`;
       })():""}
@@ -6779,7 +6829,7 @@ function renderNutrition(){
     <div class="nut-card">
       <div class="nut-card-title">Body</div>
       <div class="burn-row">
-        <div class="burn-col"><input class="burn-inp" id="bvRest" type="number" inputmode="numeric" enterkeyhint="done" value="${resting}" ${ro?'disabled':''} onchange="saveBurn('${date}','resting',this.value)" onfocus="this.select()"><div class="burn-lbl">Resting${restOvr!=null?" (custom)":""}</div></div>
+        ${isBurnDay(date)?`<div class="burn-col"><div class="burn-val" id="bvRest">${resting.toLocaleString()}</div><div class="burn-lbl">Resting (BMR)</div></div>`:`<div class="burn-col"><input class="burn-inp" id="bvRest" type="number" inputmode="numeric" enterkeyhint="done" value="${resting}" ${ro?'disabled':''} onchange="saveBurn('${date}','resting',this.value)" onfocus="this.select()"><div class="burn-lbl">Resting${restOvr!=null?" (custom)":""}</div></div>`}
         
         <div class="burn-col"><input class="burn-inp" id="bvAct" type="number" inputmode="numeric" enterkeyhint="done" placeholder="0" value="${active||""}" ${ro?'disabled':''} onchange="saveBurn('${date}','active',this.value)" onfocus="this.select()"><div class="burn-lbl">Active</div></div>
         
@@ -7031,7 +7081,7 @@ function coachRecommendation(p,todayIso,comp){
   if(!h||!comp||comp.overall==null)return"Log food and weight consistently this week to unlock recommendations.";
   if(h.colour==="green"&&comp.overall>=90)return"Excellent adherence. Avoid the temptation to cut calories further.";
   if(h.colour==="green")return"Stay the course.";
-  if(comp.food!=null&&comp.food<80)return`Log every meal and stay at ${eatKcalFor(p,todayIso).toLocaleString()} kcal on more days.`;
+  if(comp.food!=null&&comp.food<80)return isBurnDay(todayIso)?"Log every meal and eat no more than 70% of your Watch active on more days.":`Log every meal and stay at ${eatKcalFor(p,todayIso).toLocaleString()} kcal on more days.`;
   if(comp.active!=null&&comp.active<80)return"Hit the Watch active target on more days.";
   return"Hold targets steady and prioritise consistency over intensity.";
 }
@@ -7149,7 +7199,7 @@ async function aiPhaseReview(id){
       thisWeek:comp.overall==null?null:{overall:comp.overall,foodOnTargetDays:`${comp.foodDays} of ${comp.finishedDays}`,workouts:`${comp.trained} of ${comp.need} done`,weightVsLineKg:comp.behindKg,weighInDays:`${comp.weighDays} of ${comp.finishedDays}`,activeTargetDays:`${comp.activeDays} of ${comp.finishedDays}`},
       lastWeeks:hist,last14Days:days,
     };
-    const prompt=`Goal progress review. The user scores their week on five habits: food logged and at or under the day's target of ${eatKcalFor(p,isoToday())} kcal${p.eatKcalRest!=null?` (${p.eatKcalRest} on the rest day)`:""} (30%), 5 workouts a week (25%), weight at or under the plan line (25%), weigh-ins on 5 of 7 days (10%), the Watch active target (10%). The week's goals: food at or under target 7 of 7 days, Watch active target met 7 of 7, Watch active logged 7 of 7, weigh-ins 5 of 7.\nFacts: ${JSON.stringify(facts)}\n\nThe hard goals (hardGoals) must still be hit; the phases are steps toward them.\nAs their coach, write: first, two sentences on how the goal is going so far (ahead or behind the line, by how much, and whether the habits explain it). Then up to three concrete actions with numbers that get them back on track for the next checkpoint (for example "eat at 1,500 on 6 of 7 days", "add a 20 min walk on rest days", "weigh in every morning"). If they are on track, say what to keep doing instead. Plain text, short lines, no headings, no em dashes.`;
+    const prompt=`Goal progress review. The user scores their week on five habits: food logged and at or under the day's target${isBurnDay(isoToday())?" (eat what you burn: 70% of that day's Watch active, no minimum; resting is BMR and the day's plan is that resting burn)":` of ${eatKcalFor(p,isoToday())} kcal${p.eatKcalRest!=null?` (${p.eatKcalRest} on the rest day)`:""}`} (30%), 5 workouts a week (25%), weight at or under the plan line (25%), weigh-ins on 5 of 7 days (10%), the Watch active target (10%). The week's goals: food at or under target 7 of 7 days, Watch active target met 7 of 7, Watch active logged 7 of 7, weigh-ins 5 of 7.\nFacts: ${JSON.stringify(facts)}\n\nThe hard goals (hardGoals) must still be hit; the phases are steps toward them.\nAs their coach, write: first, two sentences on how the goal is going so far (ahead or behind the line, by how much, and whether the habits explain it). Then up to three concrete actions with numbers that get them back on track for the next checkpoint (for example "eat at 1,500 on 6 of 7 days", "add a 20 min walk on rest days", "weigh in every morning"). If they are on track, say what to keep doing instead. Plain text, short lines, no headings, no em dashes.`;
     const r=await fetchT(API_CFG.baseUrl+"/api/coach",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+API_CFG.token},body:JSON.stringify({prompt})},60000);
     const d=await r.json();
     if(!r.ok||!d.text)throw new Error(d.error||"failed");
@@ -7275,7 +7325,7 @@ function weekDeficitHtml(){
     :w.counted&&w.gap<-0.05*w.need?gapNote(`${n(w.gap)} kcal short${lastMode?"":" so far"}`,daysLeft&&!lastMode?`About ${n(-w.gap/daysLeft)} kcal a day, from less food or more activity, closes it by Sunday.`:"The week is over: carry it into next week.")
     :"";
   const head=(lastMode?"Last week: ":"")+(!w.counted?(w.finished?"No complete day yet":"Week starting"):w.thin?`Not enough data, ${w.finished-w.counted} days missing`:`${v.txt}`);
-  return`<details class="st-acc" open>
+  return`<details class="st-acc"${FEATURES.deficitDetail?" open":""}>
     <summary><div><div>${icon("chart",20)} Weekly deficit</div><div class="st-acc-sub">${head}${w.counted?`, ${w.counted} of ${w.finished} days counted`:""}</div></div></summary>
     <div class="st-acc-inner" style="padding-top:10px">
       ${note}
@@ -7283,12 +7333,12 @@ function weekDeficitHtml(){
         <span style="font-size:15px;color:var(--mid)">${lastMode?`Last week, ${fmtDate(wkMon)} to ${fmtDate(addDaysIso(wkMon,6))}`:"This week so far"}</span>
         <span style="font-family:var(--font-num);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--white)">${w.counted?n(w.total):"0"} <span style="font-size:15px;font-weight:400;color:var(--mid)">of ${n(w.need)} kcal</span></span>
       </div>
-      <div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. Resting is the number you enter if it is over 2,650, else 2,650.</div>
+      ${FEATURES.deficitDetail?`<div style="font-size:13px;color:var(--mid);margin:4px 0 6px">${v?`${v.txt}. `:""}The week ${lastMode?"needed":"needs"} ${n(w.weekNeed)} kcal. A day counts once food and Watch active calories are logged. ${isBurnDay(addDaysIso(wkMon,6))?"From Dec 26 resting is your BMR from weight and height and the plan is that resting burn: eat 70% of your Watch active.":"Resting is the number you enter if it is over 2,650, else 2,650."}</div>`:`<div style="height:6px"></div>`}
       ${weightLine}
       ${rows}
       ${lastMode?gapRow("wait",dayLbl(t),"This week starts","Today is counted tomorrow"):""}
-      <div style="font-size:13px;color:var(--mid);margin-top:10px">${calLine}</div>
-      ${past?`<div style="font-size:13px;font-weight:600;color:var(--mid);margin-top:14px">Last 4 weeks</div>${past}`:""}
+      ${FEATURES.deficitDetail?`<div style="font-size:13px;color:var(--mid);margin-top:10px">${calLine}</div>`:""}
+      ${FEATURES.deficitDetail&&past?`<div style="font-size:13px;font-weight:600;color:var(--mid);margin-top:14px">Last 4 weeks</div>${past}`:""}
     </div>
   </details>`;
 }
@@ -7475,15 +7525,13 @@ function phaseCardHtml(){
       </div>
       <div class="prog-bar-wrap" style="margin-bottom:${!reachedP&&todayKg!=null&&todayKg<=p.targetKg?6:14}px"><div class="prog-bar-fill" style="width:${pctDone}%">${pctDone>2&&pctDone<99?'<div class="prog-thumb"></div>':""}</div></div>
       ${!reachedP&&todayKg!=null&&todayKg<=p.targetKg?`<div style="${nMuted};margin-bottom:14px">${todayKg.toFixed(1)} kg today. It counts once your 3-day average is at ${p.targetKg} kg, so one good reading isn't a fluke.</div>`:""}
-      <div class="week-goal">${weekGoalHtml}</div>
-      ${weightBlockHtml}
-      ${rangeRowHtml}
+      ${FEATURES.goalDetail?`<div class="week-goal">${weekGoalHtml}</div>${weightBlockHtml}${rangeRowHtml}`:""}
       ${checkpointsHtml}
       ${debtHtml}
-      <div style="margin-top:12px">
+      ${FEATURES.goalHabits?`<div style="margin-top:12px">
         <div style="font-size:13px;font-weight:600;color:var(--mid);margin-bottom:2px">This week</div>
         ${compHtml}
-      </div>
+      </div>`:""}
       ${FEATURES.goalDrift&&health&&(health.colour==="yellow"||health.colour==="orange"||health.colour==="red")&&pctDone>=50&&st!=="completed"?`<div style="font-size:12px;color:var(--amber);margin-top:8px">⚠ Mid-phase drift: add ~100 kcal/day active or revisit the plan.</div>`:""}
       ${sundayHtml}
       ${verdictHtml}

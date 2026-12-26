@@ -1113,6 +1113,13 @@ export const FEATURES={
   goalWeekSummary:false,  // last week's summary box
   goalBanked:false,       // "Banked / Behind schedule" days row
   goalDrift:false,        // mid-goal drift warning
+  // Food tab Progress, cut down Dec 26 2026 (the user: "too information
+  // intensive, too overwhelming"). The goal card keeps its progress bar, the
+  // checkpoints and Review my progress; the weekly deficit keeps its total,
+  // the week's weight goal and the day rows, collapsed by default.
+  goalDetail:false,       // goal card: this week's goal row, latest weight box, plan-vs-weigh-in row
+  goalHabits:false,       // goal card: the five "This week" habit rows (still in the Insights drawer)
+  deficitDetail:false,    // weekly deficit: the explainer line, the Watch 70% line, Last 4 weeks
   progressCharts:false,   // Settings: Volume This Week + Progress group
   prList:false,           // Personal Records section in the Insights drawer
 };

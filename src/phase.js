@@ -3,7 +3,7 @@ import { kg1 } from "./constants.js";
 import { isGymRestDay } from "./constants.js";
 
 // Personal constants · never rendered in UI
-export const USER={birthDate:new Date(1995,7,1),weightKg:130,targetKg:95,heightCm:190.5,sex:"M",goalDate:new Date(2027,1,28)};
+export const USER={birthDate:new Date(1995,7,1),weightKg:130,targetKg:95,heightCm:192,sex:"M",goalDate:new Date(2027,2,22)};
 export const ACTIVE_MULT=0.75;
 
 export function isoDate(d){return d.toLocaleDateString("en-CA",{timeZone:"America/Toronto"});}
@@ -33,7 +33,9 @@ export function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-US
 // on phaseActiveTarget below.
 // The user's hard goals. The phases above are the steps; these are what the
 // card and the AI review hold every phase to.
-export const GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}];
+// Dec 26 2026 (the user: "recalculate target based on current weight and
+// time it will take to reach there"): the dates follow the burn plan below.
+export const GOAL_CHECKPOINTS=[{kg:102,by:"2027-02-24"},{kg:95,by:"2027-03-22"}];
 export const PHASES=[
   {id:"phase_1",version:2,strategy:"fat_loss",curve:"front_loaded",
    start:"2026-07-28",plannedEnd:"2026-09-07",startKg:140,targetKg:128,
@@ -98,18 +100,27 @@ export const PHASES=[
   // 2,567-2,750 a day). At 1,200 kcal food and 2,650 resting that is
   // ~1,600-1,860 Watch active a day. Phase 7 (Feb 1-28, 102 -> 95, ~1,925 a
   // day) eats 1,400 again.
+  // Dec 26 (user, weigh-in 118.9): "EAT WHAT I BURN" (see BURN_FROM below):
+  // resting is BMR from weight and height, the day's deficit IS that resting
+  // burn, food allowed = 70% of the Watch active. Phase 3 as planned on Dec 14
+  // (not reached, ended Dec 24) and Dec 25 of phase 4 are HISTORY (p5h_3c,
+  // p5h_4; 114.6666 keeps Dec 25 at its 2,567). From Dec 26 the line is
+  // re-timed from 118.9 at BMR-sized days (~2,240 falling to ~2,000 at 95):
+  // 115 Jan 8, 110 Jan 26, 105 Feb 13, 102 Feb 24, 95 Mar 22.
   ...[
     [1,"2026-10-27","2026-11-12",130,125,7],
     [2,"2026-11-13","2026-11-30",125,120,7],
     ["h_3","2026-12-01","2026-12-05",120,118.611,7],
     ["h_3b","2026-12-06","2026-12-13",120.9,118.416,8],
-    [3,"2026-12-14","2026-12-24",118.7,115,9,1200],
-    [4,"2026-12-25","2027-01-08",115,110,9,1200],
-    [5,"2027-01-09","2027-01-22",110,105,9,1200],
-    [6,"2027-01-23","2027-01-31",105,102,9,1200],
-    [7,"2027-02-01","2027-02-28",102,95,9],
-  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
-    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)",
+    ["h_3c","2026-12-14","2026-12-24",118.7,115,9,1200,"Phase 3 of 7: 115 kg by Dec 24 (third plan)"],
+    ["h_4","2026-12-25","2026-12-25",115,114.6666,9,1200,"Phase 4 of 7: 110 kg by Jan 8 (third plan)"],
+    [3,"2026-12-26","2027-01-08",118.9,115,10],
+    [4,"2027-01-09","2027-01-26",115,110,10],
+    [5,"2027-01-27","2027-02-13",110,105,10],
+    [6,"2027-02-14","2027-02-24",105,102,10],
+    [7,"2027-02-25","2027-03-22",102,95,10],
+  ].map(([n,start,plannedEnd,startKg,targetKg,version,eat,hname])=>({id:typeof n==="number"?"p5_"+n:"p5"+n,
+    name:typeof n==="number"?`Phase ${n} of 7: ${targetKg} kg by ${new Date(plannedEnd+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:hname||(n==="h_3"?"Phase 3 of 7: 115 kg by Dec 18 (first plan)":"Phase 3 of 7: 115 kg by Dec 24 (second plan)"),
     ...(typeof n==="number"?{}:{history:true}),
     version,strategy:"fat_loss",curve:"linear",start,plannedEnd,startKg,targetKg,eatKcal:eat||1500,eatKcalRest:eat||1200,restingKcal:2700})),
 ];
@@ -224,9 +235,32 @@ export function fastDayInWeek(dateIso){
   for(let i=0;i<7;i++){const d=addDaysIso(dateIso,i-dow);if(d!==dateIso&&isFastDay(d))return d;}
   return null;
 }
+// EAT WHAT I BURN (Dec 26 2026, the user: "set deficit daily to 2200, also
+// calculate BMR automatically based on weight and height, no following watch;
+// active calories stays at 70%; I can only eat what I burn"; then "my resting
+// calorie will always be my deficit", no minimum). From BURN_FROM:
+// - resting = BMR (Mifflin-St Jeor, 192 cm, age on the day, the latest
+//   weigh-in on or before it), never the Watch's resting figure;
+// - the day's planned deficit = that resting burn (~2,240 at 118.9 kg);
+// - food allowed = 70% of the day's Watch active (0 until active is logged);
+// - the "active target" is the day's logged active, so every "active needed"
+//   (target + (eaten - food)/70%) reads eaten/70%: burn that to cover the food.
+// A fast day still eats 0. Earlier days keep their own targets.
+export const BURN_FROM="2026-12-26";
+export function isBurnDay(dateIso){return !!dateIso&&dateIso>=BURN_FROM;}
+function ageOn(dateIso){const t=new Date(dateIso+"T12:00:00Z"),b=USER.birthDate;let a=t.getUTCFullYear()-b.getFullYear();if(t.getUTCMonth()<b.getMonth()||(t.getUTCMonth()===b.getMonth()&&t.getUTCDate()<b.getDate()))a--;return a;}
+export function weightOn(dateIso){
+  const ws=phaseStore()?.nutrition?.weights||{};
+  const k=Object.keys(ws).filter(d=>d<=dateIso&&ws[d]!=null&&Number.isFinite(Number(ws[d]))).sort().pop();
+  return k?Number(ws[k]):118.9;
+}
+export function bmrOn(dateIso){return Math.round(10*weightOn(dateIso)+6.25*USER.heightCm-5*ageOn(dateIso)+5);}
+function dayActive(dateIso){const v=Number(phaseStore()?.nutrition?.days?.[dateIso]?.active);return Number.isFinite(v)&&v>0?v:0;}
+export function burnFood(dateIso){return isFastDay(dateIso)?0:Math.round(activeMult(dateIso)*dayActive(dateIso));}
 export const EAT_CUT_FROM="2026-11-18",EAT_CUT_KCAL=1400;
 export function eatKcalFor(p,dateIso){
   if(isFastDay(dateIso))return 0;
+  if(isBurnDay(dateIso))return burnFood(dateIso);
   if(p.eatKcalRest!=null&&isRestDay(dateIso))return p.eatKcalRest;
   if(p&&/^p5h?_/.test(p.id||"")&&dateIso>=EAT_CUT_FROM)return Math.min(p.eatKcal,EAT_CUT_KCAL);
   return p.eatKcal;
@@ -250,10 +284,12 @@ export function eatKcalAvg(p,dateIso){const r=restDaysPerWeek(dateIso);return p.
 // and targets never move.
 export const RESTING_CUT_FROM="2026-12-08",RESTING_CUT_KCAL=2650;
 export function plannedResting(p,dateIso){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   if(p.restingKcal==null)return null;
   return /^p5h?_/.test(p.id)&&dateIso&&dateIso>=RESTING_CUT_FROM?RESTING_CUT_KCAL:p.restingKcal;
 }
 export function restingForPhase(p,dateIso){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   if(p.restingKcal!=null)return plannedResting(p,dateIso);
   // A manually entered resting-calorie override (saveBurn's "resting" field,
   // src/nutrition.js) already fed the display's actual-deficit line via
@@ -290,6 +326,7 @@ export function restingDefaultFor(dateIso){
 // two hand-picked boundaries, and self-corrects if a weigh-in comes in
 // lighter or heavier than expected rather than silently drifting off target.
 export function phaseActiveTargets(p,dateIso){
+  if(isBurnDay(dateIso)){const a=isFastDay(dateIso)?0:Math.round(dayActive(dateIso));return{workout:a,rest:a};}
   if(p.activeTargetWorkout!=null&&p.activeTargetRest!=null)
     return{workout:p.activeTargetWorkout,rest:p.activeTargetRest};
   const req=phaseRequiredDeficit(p);
@@ -330,8 +367,9 @@ export function dayDeficitCheck(dateIso,trained){
   // standard over actual"). The plan side (expected) stays at 2,700: that is
   // what the targets were solved with. Only a phase without a standard
   // figure needs resting logged.
-  const fixed=p&&p.restingKcal!=null?Number(plannedResting(p,dateIso)):null;
-  const logged=Number(nd.restingOverride)>0?loggedResting(dateIso,nd):null;
+  const burn=isBurnDay(dateIso);
+  const fixed=burn?bmrOn(dateIso):p&&p.restingKcal!=null?Number(plannedResting(p,dateIso)):null;
+  const logged=!burn&&Number(nd.restingOverride)>0?loggedResting(dateIso,nd):null;
   const missing=[];
   if(!(eaten>0))missing.push("food");
   // No workout requirement (Nov 29, the user: "even if I don't hit start
@@ -443,15 +481,17 @@ export function phaseRequiredDeficit(p){
   return Math.max(0,Math.round((p.startKg-p.targetKg)*7700/days));
 }
 
-export function phaseDayDeficit(p,dateIso){return Math.round(restingForPhase(p,dateIso)+activeMult(dateIso)*phaseActiveTarget(p,dateIso)-eatKcalFor(p,dateIso));}
+export function phaseDayDeficit(p,dateIso){if(isBurnDay(dateIso))return restingForPhase(p,dateIso);return Math.round(restingForPhase(p,dateIso)+activeMult(dateIso)*phaseActiveTarget(p,dateIso)-eatKcalFor(p,dateIso));}
 // The resting figure a day's ACTUAL deficit uses: the logged value, floored
 // at 2,650 from RESTING_CUT_FROM (null when nothing is logged).
 export function loggedResting(dateIso,dayData){
+  if(isBurnDay(dateIso))return null; // BMR from weight and height, never the Watch
   const v=dayData&&dayData.restingOverride!=null&&dayData.restingOverride!==""?Number(dayData.restingOverride):null;
   if(v==null||!Number.isFinite(v))return null;
   return dateIso&&dateIso>=RESTING_CUT_FROM?Math.max(RESTING_CUT_KCAL,v):v;
 }
 export function restingFor(dateIso,dayData){
+  if(isBurnDay(dateIso))return bmrOn(dateIso);
   const lg=loggedResting(dateIso,dayData);
   if(lg!=null)return lg;
   const p=phaseFor(dateIso);

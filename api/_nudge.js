@@ -6,7 +6,7 @@
 // iPhone receives these only for the Home Screen app (iOS 16.4+).
 import webpush from "web-push";
 import { weekKeyOf, DAYS, isGymRestDay } from "../src/constants.js";
-import { isoDate, phaseFor, phaseActiveTarget, eatKcalFor, activeMult } from "../src/phase.js";
+import { isoDate, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, isBurnDay } from "../src/phase.js";
 import { ctx } from "../src/runtime.js";
 
 // The four daily reminders (user, Oct 27), by Toronto local hour. Vercel
@@ -33,7 +33,8 @@ export function nudgeFor(state, now = new Date(), slot = "calories") {
   // reminders treat the day as logged.
   const fast = d >= "2026-12-14" && !!nd.shockProtocol;
   const food = fast || (nd.items || []).some((i) => Number(i.kcal) > 0);
-  const active = Number(nd.active) > 0, resting = Number(nd.restingOverride) > 0;
+  // From BURN_FROM resting is BMR from weight and height, never entered.
+  const active = Number(nd.active) > 0, resting = isBurnDay(d) || Number(nd.restingOverride) > 0;
   const weighed = state?.nutrition?.weights?.[d] != null;
   const dt = new Date(d + "T12:00:00");
   const sess = state?.sessions?.[DAYS[(dt.getDay() + 6) % 7] + "_" + weekKeyOf(dt)] || {};
