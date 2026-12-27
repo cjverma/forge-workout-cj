@@ -225,7 +225,7 @@ export function buildPlanPayload(S, { now = new Date(), canonicalId } = {}) {
       equipment: GYM, program: buildProgramMeta(planMon), currentPlan: snap,
       prs: buildPRRecords(S, planMon, todayIso, canonicalId), approvedExercises: buildApprovedExercises(planMon),
       weightLog: Object.keys(ws).sort().slice(-8).map(d => ({ date: d, kg: ws[d] })),
-      goal: { targetKg: USER.targetKg, byDate: isoDate(USER.goalDate), checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
+      goal: { targetKg: USER.targetKg, byDate: GOAL_CHECKPOINTS[GOAL_CHECKPOINTS.length - 1].by, checkpoints: GOAL_CHECKPOINTS.filter((c) => c.by >= todayIso) },
       // Dec 14: one fast day a week, picked on the day in the app, which then
       // lightens that day's session itself (one set less, 70% loads).
       fastDay: { perWeek: 1, food: 0, setsLess: 1, load: FAST_LOAD }

@@ -1,5 +1,5 @@
 import { ctx } from "./runtime.js";
-import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog, isFastDay, FAST_LOAD, FAST_FROM, GOAL_CHECKPOINTS } from "./phase.js";
+import { isoToday, isoDate, proteinTargetG, phaseFor, phaseActiveTarget, eatKcalFor, activeMult, PHASES, phaseReached, phaseCurveKg, addDaysIso, sevenDayAvg, latestWeightLog, isFastDay, FAST_LOAD, FAST_FROM, GOAL_CHECKPOINTS, isBurnDay } from "./phase.js";
 import { HOIST_MACHINES, HOIST_LB, suggestHoist, hoistLb, hoistLevelFor, hoistBodyKg, hoistTableFor, hoistHasAddOn } from "./hoist.js";
 import { esc, fmtDate, showToast, showToastBig, showMilestone, showCelebration, mdLite, icon } from "./ui.js";
 import { save } from "./state.js";
@@ -1648,7 +1648,7 @@ async function reviewToday(){
   // it inside the week, never prescribe late-night catch-up cardio, never
   // suggest more food once over, and name the cause with a fix for next time.
   const goals=GOAL_CHECKPOINTS.filter(c=>c.by>=facts.date).map(c=>`${c.kg} kg by ${fmtDate(c.by)}`).join(", then ");
-  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Feb 28 2027"} on a weekly deficit plan.
+  const prompt=`You are the user's calm, practical coach reviewing their day. Goal: ${goals||"95 kg by Mar 22 2027"} on a weekly deficit plan.${isBurnDay(facts.date)?" From Dec 26 2026 the plan is EAT WHAT YOU BURN: resting is BMR, the day's deficit is that resting burn, and food allowed is 70% of the Watch active logged (no minimum). Food over that is covered only by more activity (status shows the active still needed).":""}
 Facts (all numbers are already worked out, use them as given): ${JSON.stringify(facts)}
 
 Rules:

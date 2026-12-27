@@ -390,6 +390,34 @@ the Watch active target is solved against 1,200: ~1,600-1,860 a day);
 phase 7 Feb 1-28 (102 -> 95, ~1,925/day) eats 1,400 again (~1,110 active).
 The Dec 6 numbers above are the previous plan.
 
+**EAT WHAT YOU BURN from Dec 26 2026** (the user, weigh-in 118.9: "set
+deficit daily to 2200, calculate BMR automatically based on weight and
+height, no following watch, active calories stays at 70%, I can only eat
+what I burn"; then "height is 192 cm", "no minimum", "my resting calorie
+will always be my deficit"). `BURN_FROM`/`isBurnDay`/`bmrOn`/`burnFood` in
+`src/phase.js`: resting = Mifflin-St Jeor BMR from the latest weigh-in on or
+before the day, `USER.heightCm` 192, age on that day (~2,240 at 118.9); the
+Watch's resting figure is IGNORED (the Food card shows "Resting (BMR)", not
+editable; the 11:30 PM reminder no longer asks for it); the day's planned
+deficit IS that BMR (`phaseDayDeficit`); food allowed = 70% of the day's
+logged Watch active (`eatKcalFor`), no minimum (0 until active is logged);
+the "active target" is the logged active, so "active needed" reads
+eaten/70%. A fast day still eats 0. Days before Dec 26 keep their targets.
+The line is RE-TIMED at that pace (user: "recalculate target based on
+current weight and time it will take"): Dec 14-24 and Dec 25 are history
+(`p5h_3c`, `p5h_4`); phase 3 Dec 26-Jan 8 (118.9 -> 115), 4 Jan 9-26 (110),
+5 Jan 27-Feb 13 (105), 6 Feb 14-24 (102), 7 Feb 25-Mar 22 (95), ~2,070-2,150
+a day. `GOAL_CHECKPOINTS` = 102 by Feb 24, 95 by Mar 22 2027 (USER.goalDate
+too). At this pace the old dates land at ~108.7 kg (Jan 31) and ~101.0 (Feb
+28). The Dec 14 numbers below are the previous plan.
+
+**The Food tab's Progress is cut down (Dec 26 2026**, the user: "too
+information intensive, too overwhelming"): `FEATURES.goalDetail`,
+`goalHabits`, `deficitDetail` are off. The goal card shows the progress bar,
+the checkpoints and Review my progress; the weekly deficit card is collapsed
+and shows its total, two weight lines (the user: "Goal as of today, calculate at 12:00 am Toronto time" and "Goal end of week": the plan line today and on this Sunday; the detailed "Weight this week" row is behind `deficitDetail`) and the day rows. The habit rows
+stay in the Insights drawer. Don't re-add unasked.
+
 **The weekly fast day (Dec 14 2026)** (the user: "for fast days, lower
 workout requirement too. Once a week lets do fasting"; picked a button, 0
 kcal, keep the day's plan). The old shock-day switch (`shockProtocol`,

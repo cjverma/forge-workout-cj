@@ -202,7 +202,7 @@ const engineMatch = HTML.match(/\/\/ ── PHASE ENGINE[^\n]*\n([\s\S]*?)\/\/ �
 ok("phase engine block present with markers", !!engineMatch);
 
 function mkEngine(Sstub) {
-  const USERstub = { targetKg: 90, weightKg: 140, goalDate: new Date(2027, 1, 21), heightCm: 190.5, birthDate: new Date(1995, 7, 1) };
+  const USERstub = { targetKg: 90, weightKg: 140, goalDate: new Date(2027, 1, 21), heightCm: 192, birthDate: new Date(1995, 7, 1) };
   // isRestDay now derives from the program (Southpaw rests Wednesday, trains
   // Sunday), so the engine takes it as a dependency. Stubbed with the REAL
   // rule rather than the old hardcoded Sunday, so the deficit assertions below
@@ -232,16 +232,17 @@ ok("Phase 1 declared with identity-first shape (id, version, strategy, curve, pl
 // the first line (goal_v1, Oct 16-19) are kept as history only.
 // Oct 26 2026: reset at 130 kg into 5 kg phases that still hit the hard
 // goal: 95 kg by Feb 28 (Oct 27). The Oct 20 line is history.
-ok("phaseFor boundaries: phase_1 · gap · phase_2 · goal_v1 Oct 16-19 · goal Oct 20-25 · seven 5 kg phases Oct 26-Feb 28",
+ok("phaseFor boundaries: phase_1 · gap · phase_2 · goal_v1 Oct 16-19 · goal Oct 20-25 · seven 5 kg phases Oct 26-Mar 22 (re-timed Dec 26)",
   E.phaseFor("2026-07-27") === null && E.phaseFor("2026-07-28")?.id === "phase_1" &&
   E.phaseFor("2026-09-07")?.id === "phase_1" && E.phaseFor("2026-09-08") === null &&
   E.phaseFor("2026-09-22")?.id === "phase_2" && E.phaseFor("2026-10-15")?.id === "phase_2" &&
   E.phaseFor("2026-10-16")?.id === "goal_v1" && E.phaseFor("2026-10-19")?.id === "goal_v1" &&
   E.phaseFor("2026-10-20")?.id === "goal" && E.phaseFor("2026-10-26")?.id === "goal" &&
   E.phaseFor("2026-10-27")?.id === "p5_1" && E.phaseFor("2026-11-12")?.id === "p5_1" && E.phaseFor("2026-11-13")?.id === "p5_2" &&
-  E.phaseFor("2026-12-05")?.id === "p5h_3" && E.phaseFor("2026-12-06")?.id === "p5h_3b" && E.phaseFor("2026-12-13")?.id === "p5h_3b" && E.phaseFor("2026-12-14")?.id === "p5_3" &&
-  E.phaseFor("2027-01-31")?.id === "p5_6" && E.phaseFor("2027-02-01")?.id === "p5_7" && E.phaseFor("2027-02-28")?.id === "p5_7" &&
-  E.phaseFor("2027-03-01") === null && !E.PHASES.some((p) => p.id === "phase_3"));
+  E.phaseFor("2026-12-05")?.id === "p5h_3" && E.phaseFor("2026-12-06")?.id === "p5h_3b" && E.phaseFor("2026-12-13")?.id === "p5h_3b" && E.phaseFor("2026-12-14")?.id === "p5h_3c" &&
+  E.phaseFor("2026-12-24")?.id === "p5h_3c" && E.phaseFor("2026-12-25")?.id === "p5h_4" && E.phaseFor("2026-12-26")?.id === "p5_3" &&
+  E.phaseFor("2027-02-24")?.id === "p5_6" && E.phaseFor("2027-02-25")?.id === "p5_7" && E.phaseFor("2027-03-22")?.id === "p5_7" &&
+  E.phaseFor("2027-03-23") === null && !E.PHASES.some((p) => p.id === "phase_3"));
 ok("goal_v1 history keeps its real ~1,883/day deficit over Oct 16-19",
   Math.abs(E.phaseRequiredDeficit(E.PHASES.find((p) => p.id === "goal_v1")) - 1883) <= 20);
 ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 days",
@@ -257,24 +258,30 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
   const H3 = E.PHASES.find((p) => p.id === "p5h_3"), H3b = E.PHASES.find((p) => p.id === "p5h_3b");
   // Dec 14 (user): 102 by Jan 31 from 118.7 kg that day; Dec 6-13 is history
   // (p5h_3b) and keeps its real ~2,391/day.
-  ok("seven phases from 130 kg on Oct 27, phase 3 restarting at 118.7 on Dec 14 (Dec 1-5 and Dec 6-13 history), 102 by Jan 31, no '·' in names",
+  // Dec 26 (user, 118.9 kg): eat what you burn; Dec 14-24 and Dec 25 are
+  // history (p5h_3c, p5h_4) keeping their real deficits.
+  const H3c = E.PHASES.find((p) => p.id === "p5h_3c"), H4 = E.PHASES.find((p) => p.id === "p5h_4");
+  ok("seven phases from 130 kg on Oct 27, phase 3 restarting at 118.9 on Dec 26 (Dec 1-5, Dec 6-13, Dec 14-24 and Dec 25 history), 102 by Feb 24, no '·' in names",
     P5.length === 7 && P5[0].start === "2026-10-27" && P5[0].startKg === 130 && P5[0].name === "Phase 1 of 7: 125 kg by Nov 12" &&
-    P5[2].start === "2026-12-14" && P5[2].startKg === 118.7 && P5[2].name === "Phase 3 of 7: 115 kg by Dec 24" && P5[5].name === "Phase 6 of 7: 102 kg by Jan 31" &&
+    P5[2].start === "2026-12-26" && P5[2].startKg === 118.9 && P5[2].name === "Phase 3 of 7: 115 kg by Jan 8" && P5[5].name === "Phase 6 of 7: 102 kg by Feb 24" &&
+    H3c && H3c.history && H3c.plannedEnd === "2026-12-24" && Math.abs(E.phaseRequiredDeficit(H3c) - 2590) <= 1 &&
+    H4 && H4.history && H4.start === "2026-12-25" && H4.plannedEnd === "2026-12-25" && Math.abs(E.phaseRequiredDeficit(H4) - 2567) <= 1 &&
+    E.daysBetween(H3c.plannedEnd, H4.start) === 1 && E.daysBetween(H4.plannedEnd, P5[2].start) === 1 &&
     H3 && H3.history && H3.start === "2026-12-01" && H3.plannedEnd === "2026-12-05" && Math.abs(E.phaseRequiredDeficit(H3) - 2139) <= 1 &&
     H3b && H3b.history && H3b.start === "2026-12-06" && H3b.plannedEnd === "2026-12-13" && Math.abs(E.phaseRequiredDeficit(H3b) - 2391) <= 1 &&
     P5.map((p) => p.targetKg).join() === "125,120,115,110,105,102,95" &&
-    P5.every((p, i) => p.eatKcal === (i >= 2 && i <= 5 ? 1200 : 1500) && p.eatKcalRest === 1200 && p.restingKcal === 2700 && !/·/.test(p.name) &&
+    P5.every((p, i) => p.eatKcal === 1500 && p.eatKcalRest === 1200 && p.restingKcal === 2700 && !/·/.test(p.name) &&
       (i === 0 || i === 2 || (p.startKg === P5[i - 1].targetKg && E.daysBetween(P5[i - 1].plannedEnd, p.start) === 1))) &&
-    E.daysBetween(P5[1].plannedEnd, H3.start) === 1 && E.daysBetween(H3.plannedEnd, H3b.start) === 1 && E.daysBetween(H3b.plannedEnd, P5[2].start) === 1);
-  ok("102 kg by Jan 31 is a hard checkpoint next to 95 by Feb 28 (Dec 14), and phase 6 lands on it exactly",
-    HTML.includes('GOAL_CHECKPOINTS=[{kg:102,by:"2027-01-31"},{kg:95,by:"2027-02-28"}]') && Math.abs(E.phaseCurveKg(P5[5], "2027-01-31") - 102) < 0.05);
+    E.daysBetween(P5[1].plannedEnd, H3.start) === 1 && E.daysBetween(H3.plannedEnd, H3b.start) === 1 && E.daysBetween(H3b.plannedEnd, H3c.start) === 1);
+  ok("the checkpoints follow the burn pace (Dec 26): 102 by Feb 24 and 95 by Mar 22, and phase 6 lands on 102 exactly",
+    HTML.includes('GOAL_CHECKPOINTS=[{kg:102,by:"2027-02-24"},{kg:95,by:"2027-03-22"}]') && Math.abs(E.phaseCurveKg(P5[5], "2027-02-24") - 102) < 0.05);
   // Oct 27: "up the ante, 2000 kcal deficit". 19-day phases land early; the
   // hard goals stay the deadlines.
   // Oct 27: "95 by February end is still required". Seven 18-day phases from
   // Oct 26 land exactly on 95 kg on Feb 28; that is the one hard goal.
-  ok("the last phase lands exactly on the hard goal: 95 kg on Feb 28 2027",
-    P5[6].plannedEnd === "2027-02-28" && Math.abs(E.phaseCurveKg(P5[6], "2027-02-28") - 95) < 0.05 &&
-    E.PHASES.length && P5[5].plannedEnd === "2027-01-31");
+  ok("the last phase lands exactly on the goal: 95 kg on Mar 22 2027",
+    P5[6].plannedEnd === "2027-03-22" && Math.abs(E.phaseCurveKg(P5[6], "2027-03-22") - 95) < 0.05 &&
+    E.PHASES.length && P5[5].plannedEnd === "2027-02-24");
   // Oct 27 (user): 1,200 on Sunday, 1,500 Mon-Sat, resting fixed at 2,700.
   // Average eaten 1,457 -> blended 1,195 -> Watch ~1,300 Mon-Sat, ~560 Sunday.
   {
@@ -331,7 +338,7 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
   // the Watch active target solved against 0 food (the day's plan unchanged).
   {
     const F = mkEngine({ nutrition: { weights: {}, days: { "2026-12-16": { shockProtocol: true }, "2026-12-10": { shockProtocol: true } } } });
-    const p3 = F.PHASES.find((p) => p.id === "p5_3"), h = F.PHASES.find((p) => p.id === "p5h_3b");
+    const p3 = F.PHASES.find((p) => p.id === "p5h_3c"), h = F.PHASES.find((p) => p.id === "p5h_3b");
     ok("a fast day (Dec 16) eats 0 and its Watch active target drops to keep the day's plan (~0); the next day is normal",
       F.isFastDay("2026-12-16") && F.eatKcalFor(p3, "2026-12-16") === 0 && F.phaseActiveTarget(p3, "2026-12-16") === 0 &&
       F.eatKcalFor(p3, "2026-12-17") === 1200 && Math.abs(F.phaseActiveTarget(p3, "2026-12-17") - 1629) <= 2 &&
@@ -347,16 +354,36 @@ ok("cut-short phase_2 keeps its real daily deficit (~2,300), not 21 kg in 23 day
   // average; round targets get days in proportion to their kilos (11/15/14/9),
   // then 102 -> 95 in February at ~1,925/day.
   {
-    const R = P5.slice(2, 6), days = R.map((p) => E.daysBetween(p.start, p.plannedEnd) + 1), req = R.map((p) => E.phaseRequiredDeficit(p));
-    const avg = Math.round(R.reduce((a, p, i) => a + req[i] * days[i], 0) / 49);
-    ok("from Dec 14 the plan needs ~2,624 kcal/day on average to reach 102 by Jan 31 (phases 2,567-2,750, 11/15/14/9 days), then ~1,925 in February",
-      days.join() === "11,15,14,9" && days.reduce((a, b) => a + b, 0) === 49 && Math.abs(avg - 2624) <= 3 &&
-      req.every((r) => r >= 2560 && r <= 2755) && Math.abs(E.phaseRequiredDeficit(P5[6]) - 1925) <= 1, JSON.stringify({ days, req, avg }));
+    // Dec 26: the line is re-timed at BMR-sized days from 118.9 kg.
+    const days = P5.slice(2).map((p) => E.daysBetween(p.start, p.plannedEnd) + 1), req = P5.slice(2).map((p) => E.phaseRequiredDeficit(p));
+    ok("from Dec 26 the line is timed at the BMR pace (14/18/18/11/26 days, ~2,070-2,150 kcal/day)",
+      days.join() === "14,18,18,11,26" && req.every((r) => r >= 2050 && r <= 2160), JSON.stringify({ days, req }));
     const eng = mkEngine({ nutrition: { weights: {}, days: {} } });
-    ok("Dec 14 to Jan 31 eats 1,200 a day (Sunday too) and the Watch active target carries the rest (~1,629 in phase 3); February eats 1,400 again",
-      eng.eatKcalFor(P5[2], "2026-12-14") === 1200 && eng.eatKcalFor(P5[2], "2026-12-20") === 1200 && eng.eatKcalFor(P5[5], "2027-01-31") === 1200 &&
-      eng.eatKcalFor(P5[6], "2027-02-01") === 1400 && Math.abs(eng.phaseActiveTarget(P5[2], "2026-12-15") - 1629) <= 2 &&
-      eng.phaseDayDeficit(P5[2], "2026-12-15") === 2590);
+    ok("Dec 14-24 (history) still eats 1,200 with ~1,629 Watch active and a 2,590 plan",
+      eng.eatKcalFor(H3c, "2026-12-14") === 1200 && eng.eatKcalFor(H3c, "2026-12-20") === 1200 &&
+      Math.abs(eng.phaseActiveTarget(H3c, "2026-12-15") - 1629) <= 2 && eng.phaseDayDeficit(H3c, "2026-12-15") === 2590);
+  }
+  // Dec 26 (user): "set deficit daily to 2200, calculate BMR automatically
+  // based on weight and height, no following watch, active calories stays at
+  // 70%, I can only eat what I burn"; "height is 192 cm", "no minimum", "my
+  // resting calorie will always be my deficit".
+  {
+    const B = mkEngine({ nutrition: { weights: { "2026-12-26": 118.9, "2027-01-10": 114 }, days: {
+      "2026-12-26": { active: 1500, restingOverride: 3000, items: [{ kcal: 1000 }] },
+      "2026-12-27": { restingOverride: 3000 },
+      "2026-12-28": { active: 1000, shockProtocol: true, items: [] },
+      "2027-01-10": { active: 2000, items: [{ kcal: 1400 }] } } } });
+    const p = B.phaseFor("2026-12-26"), bmr = Math.round(10 * 118.9 + 6.25 * 192 - 5 * 31 + 5);
+    const c = B.dayDeficitCheck("2026-12-26", true);
+    ok("eat what you burn (Dec 26): resting is BMR from weight and 192 cm (Watch ignored), the plan IS that resting burn, food = 70% of Watch active",
+      B.restingFor("2026-12-26", { restingOverride: 3000 }) === bmr && B.restingForPhase(p, "2026-12-26") === bmr &&
+      B.phaseDayDeficit(p, "2026-12-26") === bmr && B.eatKcalFor(p, "2026-12-26") === 1050 && B.phaseActiveTarget(p, "2026-12-26") === 1500 &&
+      c.complete && c.deficit === bmr + 1050 - 1000 && c.expected === bmr, JSON.stringify({ bmr, c }));
+    ok("no minimum: no active logged means a food budget of 0; a fast day still eats 0; BMR follows the latest weigh-in",
+      B.eatKcalFor(p, "2026-12-27") === 0 && B.eatKcalFor(p, "2026-12-28") === 0 &&
+      B.restingFor("2027-01-10", {}) === Math.round(10 * 114 + 6.25 * 192 - 5 * 31 + 5) && B.eatKcalFor(B.phaseFor("2027-01-10"), "2027-01-10") === 1400);
+    ok("Dec 25 and earlier keep their old targets (1,200 food, 2,650 resting, Watch resting above it counts)",
+      B.eatKcalFor(H4, "2026-12-25") === 1200 && B.restingFor("2026-12-25", { restingOverride: 3000 }) === 3000 && B.restingFor("2026-12-25", {}) === 2650);
   }
 }
 
@@ -642,9 +669,9 @@ ok("date-driven fallback retained for dates outside any phase",
   HTML.includes("function requiredDeficit(lw,daysLeft){return Math.round(Math.max(0,(lw-USER.targetKg)*7700)/daysLeft);}") &&
   HTML.includes("phase:null"));
 
-ok("USER.targetKg 95 · goalDate Feb 28 2027",
-  HTML.includes("USER={birthDate:") && HTML.includes(",targetKg:95,heightCm:") &&
-  HTML.includes("goalDate:new Date(2027,1,28)") && HTML.includes('{kg:95,by:"2027-02-28"}]'));
+ok("USER.targetKg 95 · goalDate Mar 22 2027 (re-timed Dec 26), height 192 cm",
+  HTML.includes("USER={birthDate:") && HTML.includes(",targetKg:95,heightCm:192,") &&
+  HTML.includes("goalDate:new Date(2027,2,22)") && HTML.includes('{kg:95,by:"2027-03-22"}]'));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 7. sanitizeCtx
@@ -1177,7 +1204,7 @@ ok("no leftover hardcoded 130/143/160/190 protein numbers at the old sites",
   const PL = REAL_PLAN.buildPlanPayload({ sessions: {}, prs: {}, nutrition: { weights: {}, days: {} } }, { now: new Date("2026-12-17T20:00:00") });
   ok("the AI knows about fast days (Dec 14): the weekly plan history names them (not a shock day before Dec 14), its prompt says never to read them as a dip, and the goal carries 102 by Jan 31",
     JSON.stringify(h[0].fastDays) === '["Wednesday"]' && !h[1]?.fastDays && /FAST DAYS: the user fasts \(0 kcal\) one day a week/.test(WP) &&
-    PL.profile.fastDay?.load === 0.7 && PL.profile.goal.checkpoints.some((c) => c.kg === 102 && c.by === "2027-01-31"), JSON.stringify({ h0: h[0]?.fastDays, g: PL.profile.goal }));
+    PL.profile.fastDay?.load === 0.7 && PL.profile.goal.checkpoints.some((c) => c.kg === 102 && c.by === "2027-02-24") && PL.profile.goal.byDate === "2027-03-22", JSON.stringify({ h0: h[0]?.fastDays, g: PL.profile.goal }));
   ok("'How was today?', the chat, the weekly email and the diet review are told about the fast day and the current goals",
     /fastDay:isFastDay\(t\)\?/.test(W) && /This is the weekly FAST day/.test(W) && /Goal: \$\{goals\|\|/.test(W) && !/Goal: 95 kg by Feb 28 2027 on a weekly/.test(W) &&
     /hardGoals:GOAL_CHECKPOINTS/.test(CH) && /TODAY is the weekly fast day/.test(CH) &&
@@ -1185,7 +1212,7 @@ ok("no leftover hardcoded 130/143/160/190 protein numbers at the old sites",
     /planned FAST day, 0 kcal target, nothing eaten/.test(DR));
 }
 ok("server diet-review cron mirror re-synced (95 by 2027-02-28, re-planned Dec 14 from 118.7 kg for 102 by Jan 31 at ~2,624/day on 1,200 kcal, Sunday a training day, five habits, protein snapshot)",
-  /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-02-28"/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) &&
+  /targetKg: 95,/.test(CRON_SRC) && /goalDate: "2027-03-22"/.test(CRON_SRC) && /RE-PLANNED Dec 26 2026 from 118\.9 kg/.test(CRON_SRC) && /70% of the day's Watch active/.test(CRON_SRC) && /95 kg by Feb 28 2027/.test(CRON_SRC) &&
   /Re-planned again Dec 14 2026 from 118\.7 kg/.test(CRON_SRC) && /102 kg by Jan 31 2027/.test(CRON_SRC) && /~2,624 kcal\/day/.test(CRON_SRC) && /Eat 1,200 kcal EVERY day/.test(CRON_SRC) && /Sunday is a training day/.test(CRON_SRC) && /five habits/.test(CRON_SRC) &&
   /proteinTargetG: 144,/.test(CRON_SRC));
 
